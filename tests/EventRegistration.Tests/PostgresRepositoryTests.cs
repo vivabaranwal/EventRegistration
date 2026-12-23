@@ -152,3 +152,33 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         Assert.Equal(reg.Id, log.RegistrationId);
     }
 }
+
+public sealed class PostgresKeyStoreTests
+{
+    [PostgresFact]
+    public void Data_protection_keys_are_stored_and_read_back()
+    {
+        var raw = Environment.GetEnvironmentVariable("TEST_POSTGRES_CONNECTION")!;
+        var dbName = "er_keys_" + Guid.NewGuid().ToString("N")[..12];
+        using (var conn = new NpgsqlConnection(raw)) { conn.Open(); new NpgsqlCommand($"CREATE DATABASE {dbName}", conn).ExecuteNonQuery(); }
+        try
+        {
+            var cs = new NpgsqlConnectionStringBuilder(raw) { Database = dbName }.ConnectionString;
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = cs }).Build();
+            var db = new Database(config);
+            var repo = new PostgresXmlRepository(db, NullLogger.Instance);
+            Assert.Empty(repo.GetAllElements());
+            repo.StoreElement(new System.Xml.Linq.XElement("key", new System.Xml.Linq.XAttribute("id", "k1")), "key-k1");
+            var again = new PostgresXmlRepository(db, NullLogger.Instance).GetAllElements();
+            Assert.Equal("k1", Assert.Single(again).Attribute("id")!.Value);
+            db.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            using var conn = new NpgsqlConnection(raw);
+            conn.Open();
+            new NpgsqlCommand($"DROP DATABASE IF EXISTS {dbName} WITH (FORCE)", conn).ExecuteNonQuery();
+        }
+    }
+}

@@ -58,3 +58,12 @@ CREATE TABLE IF NOT EXISTS email_log (
 
 CREATE INDEX IF NOT EXISTS ix_email_log_created_at ON email_log (created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_email_log_registration ON email_log (registration_id);
+
+-- ASP.NET Core data-protection keys, so login cookies and form tokens survive restarts
+-- (Render's free plan restarts the app after every idle spell).
+CREATE TABLE IF NOT EXISTS data_protection_keys (
+    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    friendly_name  VARCHAR(200) NULL,
+    xml            TEXT         NOT NULL,
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT now()
+);

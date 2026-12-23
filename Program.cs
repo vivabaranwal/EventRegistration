@@ -4,6 +4,8 @@ using EventRegistration.Infrastructure;
 using EventRegistration.Services;
 using EventRegistration.Services.Email;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +83,14 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 }));
 
 builder.Services.AddAppRateLimiting(builder.Configuration);
+
+// Keep data-protection keys (cookies, form tokens) in Postgres when a database is configured.
+builder.Services.AddDataProtection().SetApplicationName("EventRegistration");
+builder.Services.AddOptions<KeyManagementOptions>().Configure<Database, ILoggerFactory>((options, db, loggers) =>
+{
+    if (db.IsConfigured)
+        options.XmlRepository = new PostgresXmlRepository(db, loggers.CreateLogger<PostgresXmlRepository>());
+});
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => SiteOptions.FromConfiguration(builder.Configuration, sp.GetRequiredService<ILogger<SiteOptions>>()));

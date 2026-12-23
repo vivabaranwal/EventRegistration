@@ -37,7 +37,7 @@ jobs:
       - run: dotnet test EventRegistration.sln -c Release --no-build --verbosity normal
       - name: Check for vulnerable packages
         run: |
-          dotnet list EventRegistration.sln package --vulnerable --include-transitive | tee vuln.txt
+          dotnet list package --vulnerable --include-transitive | tee vuln.txt
           if grep -qiE "\b(High|Critical)\b" vuln.txt; then echo "High or critical vulnerability found"; exit 1; fi
 
   docker:
