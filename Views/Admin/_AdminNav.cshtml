@@ -1,0 +1,13 @@
+<nav class="admin-nav">
+    <a asp-controller="Admin" asp-action="Index"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <a asp-controller="Admin" asp-action="NewEvent"><i class="fas fa-plus"></i> New event</a>
+    <a asp-controller="Admin" asp-action="Messages"><i class="fas fa-inbox"></i> Contact messages</a>
+    <a asp-controller="Admin" asp-action="EmailLog"><i class="fas fa-paper-plane"></i> Email log</a>
+    <form asp-controller="Admin" asp-action="Logout" method="post" class="inline-form">
+        <button type="submit" class="link-button"><i class="fas fa-sign-out-alt"></i> Log out</button>
+    </form>
+</nav>
+@if (TempData["AdminMessage"] is string adminMessage)
+{
+    <div class="alert alert-success">@adminMessage</div>
+}

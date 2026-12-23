@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "Admin login";
+}
+<div class="confirmation-section">
+    <div class="container">
+        <div class="confirmation-card admin-login">
+            <h1><i class="fas fa-lock"></i> Admin</h1>
+            @if (ViewData["Disabled"] is string disabled)
+            {
+                <div class="alert alert-warning">@disabled</div>
+                <p class="muted">Set ADMIN_PASSWORD (at least 12 characters) in the host's environment and restart the app.</p>
+            }
+            else
+            {
+                @if (ViewData["Error"] is string error)
+                {
+                    <div class="validation-summary">@error</div>
+                }
+                <form asp-controller="Admin" asp-action="Login" method="post" class="registration-form">
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                    <div class="form-group">
+                        <label for="password" class="form-label"><i class="fas fa-key"></i> Password</label>
+                        <input id="password" name="password" type="password" class="form-control" required maxlength="512" autocomplete="current-password" />
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Log in</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>

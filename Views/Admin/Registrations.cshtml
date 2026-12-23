@@ -1,0 +1,55 @@
+@model AdminRegistrationsViewModel
+@{
+    ViewData["Title"] = "Registrations: " + Model.Event.Title;
+}
+<section class="admin-section">
+    <div class="container">
+        <h1>@Model.Event.Title</h1>
+        <partial name="_AdminNav" />
+        <p class="muted">@Site.FormatRange(Model.Event.StartsAt, Model.Event.EndsAt) &middot; @Model.Event.Venue &middot; @Model.Event.RegisteredCount / @Model.Event.Capacity registered
+            &middot; <a asp-action="EditEvent" asp-route-id="@Model.Event.Id">Edit event</a>
+            @if (Model.Event.IsPublished)
+            {
+                <text>&middot; <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.Event.Id">Public page</a></text>
+            }
+        </p>
+
+        @if (Model.SmtpProblem is not null)
+        {
+            <div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Confirmation emails are OFF. @Model.SmtpProblem</div>
+        }
+
+        <form method="get" asp-action="Registrations" asp-route-id="@Model.Event.Id" class="search-form">
+            <input type="search" name="q" value="@Model.Search" maxlength="100" class="form-control" placeholder="Search name, email, phone, college or department" />
+            <button type="submit" class="btn btn-secondary"><i class="fas fa-search"></i> Search</button>
+            <a class="btn btn-primary" asp-action="ExportCsv" asp-route-id="@Model.Event.Id" asp-route-q="@Model.Search"><i class="fas fa-file-csv"></i> Export CSV</a>
+        </form>
+
+        <p class="muted">@Model.Registrations.Count result(s)@(Model.Search is null ? "" : $" for \"{Model.Search}\"").</p>
+
+        <div class="table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>College</th><th>Dept / Year</th><th>Registered</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Registrations)
+                {
+                    <tr>
+                        <td>@r.Id</td>
+                        <td>@r.Name</td>
+                        <td>@r.Email</td>
+                        <td>@r.PhoneNumber</td>
+                        <td>@r.College</td>
+                        <td>@r.Department / @r.Year</td>
+                        <td>@Site.Format(r.CreatedAt)</td>
+                        <td>
+                            <form method="post" asp-action="Resend" asp-route-registrationId="@r.Id" class="inline-form">
+                                <button type="submit" class="link-button"><i class="fas fa-redo"></i> Resend email</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

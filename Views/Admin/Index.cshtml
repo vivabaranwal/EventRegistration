@@ -1,0 +1,50 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin";
+    var now = DateTimeOffset.UtcNow;
+}
+<section class="admin-section">
+    <div class="container">
+        <h1>Admin dashboard</h1>
+        <partial name="_AdminNav" />
+
+        @if (Model.DatabaseState != EventRegistration.Data.DatabaseState.Ready)
+        {
+            <div class="alert alert-warning"><i class="fas fa-database"></i> Database: @Model.DatabaseMessage</div>
+        }
+        @if (Model.SmtpProblem is not null)
+        {
+            <div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Confirmation emails are OFF. @Model.SmtpProblem Registrations are still saved, and you can resend emails later.</div>
+        }
+
+        <h2>Events</h2>
+        @if (Model.Events.Count == 0)
+        {
+            <p class="empty-state">No events yet. <a asp-action="NewEvent">Create one</a>.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <thead><tr><th>Event</th><th>Starts</th><th>Registered</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var ev in Model.Events)
+                    {
+                        var status = EventRules.GetStatus(ev, now);
+                        <tr>
+                            <td>@ev.Title</td>
+                            <td>@Site.Format(ev.StartsAt)</td>
+                            <td>@ev.RegisteredCount / @ev.Capacity</td>
+                            <td>@(status switch { EventStatus.Open => "Open", EventStatus.Full => "Full", EventStatus.Started => "Started / past", _ => "Hidden" })</td>
+                            <td class="actions">
+                                <a asp-action="Registrations" asp-route-id="@ev.Id">Registrations</a>
+                                <a asp-action="EditEvent" asp-route-id="@ev.Id">Edit</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
