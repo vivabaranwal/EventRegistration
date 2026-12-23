@@ -4,10 +4,23 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>EventRegistration</RootNamespace>
+    <!-- The test project lives under tests/; keep its files out of the web app. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
+    <PackageReference Include="MailKit" Version="5.2.0" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The schema is embedded so the app can apply it at startup wherever it runs. -->
+    <EmbeddedResource Include="db/schema.sql" LogicalName="EventRegistration.db.schema.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EventRegistration.Tests" />
   </ItemGroup>
 
 </Project>
