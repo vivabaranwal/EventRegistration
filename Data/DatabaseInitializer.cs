@@ -86,7 +86,7 @@ public sealed class DatabaseInitializer : BackgroundService
         }
     }
 
-    private async Task ApplySchemaAndSeedAsync(CancellationToken ct)
+    internal async Task ApplySchemaAndSeedAsync(CancellationToken ct)
     {
         await using var conn = await _db.Require().OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
