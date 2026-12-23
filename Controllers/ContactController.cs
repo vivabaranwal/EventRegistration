@@ -1,63 +1,55 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using EventRegistration.Data;
+using EventRegistration.Infrastructure;
 using EventRegistration.Models;
-using System.Data.SqlClient;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
-namespace EventRegistration.Controllers
+namespace EventRegistration.Controllers;
+
+public class ContactController : Controller
 {
-    public class ContactController : Controller
+    private readonly IEventRepository _repository;
+    private readonly ILogger<ContactController> _logger;
+
+    public ContactController(IEventRepository repository, ILogger<ContactController> logger)
     {
-        private readonly IConfiguration _configuration;
-        private readonly ILogger<ContactController> _logger;
+        _repository = repository;
+        _logger = logger;
+    }
 
-        public ContactController(IConfiguration configuration, ILogger<ContactController> logger)
+    [HttpGet]
+    public IActionResult Index()
+    {
+        ViewBag.SuccessMessage = TempData["ContactSuccess"] as string;
+        return View(new ContactForm());
+    }
+
+    [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Contact)]
+    public async Task<IActionResult> Index(ContactForm form, CancellationToken ct)
+    {
+        const string thanks = "Thank you for your message! We'll get back to you soon.";
+        if (!string.IsNullOrEmpty(form.Website))
         {
-            _configuration = configuration;
-            _logger = logger;
+            _logger.LogWarning("Honeypot triggered on contact form.");
+            TempData["ContactSuccess"] = thanks;
+            return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
-        public IActionResult Index()
+        if (!ModelState.IsValid)
         {
-            return View(new Contact());
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View(form);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(Contact contact)
+        await _repository.AddContactMessageAsync(new ContactMessage
         {
-            if (!ModelState.IsValid)
-            {
-                return View(contact);
-            }
+            Name = form.Name.Trim(),
+            Email = form.Email.Trim(),
+            Message = form.Message.Trim(),
+        }, ct);
 
-            try
-            {
-                var connectionString = _configuration.GetConnectionString("DefaultConnection");
-                using var connection = new SqlConnection(connectionString);
-
-                var query = @"INSERT INTO ContactMessages (Name, Email, Message, CreatedDate) 
-                             VALUES (@Name, @Email, @Message, @CreatedDate)";
-
-                using var command = new SqlCommand(query, connection);
-                command.Parameters.AddWithValue("@Name", contact.Name);
-                command.Parameters.AddWithValue("@Email", contact.Email);
-                command.Parameters.AddWithValue("@Message", contact.Message);
-                command.Parameters.AddWithValue("@CreatedDate", contact.CreatedDate);
-
-                await connection.OpenAsync();
-                await command.ExecuteNonQueryAsync();
-
-                _logger.LogInformation($"Contact message received from {contact.Email}");
-
-                ViewBag.SuccessMessage = "Thank you for your message! We'll get back to you soon.";
-                return View(new Contact()); // Clear the form
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error saving contact message");
-                ModelState.AddModelError("", "An error occurred while sending your message. Please try again.");
-                return View(contact);
-            }
-        }
+        TempData["ContactSuccess"] = thanks;
+        return RedirectToAction(nameof(Index));
     }
 }
