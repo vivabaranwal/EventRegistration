@@ -1,0 +1,35 @@
+# Render Blueprint: one free Docker web service. Secrets are entered in the
+# Render dashboard (sync: false), never stored here. See DEPLOY.md.
+services:
+  - type: web
+    name: event-registration
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: Smtp__Host
+        sync: false
+      - key: Smtp__Port
+        sync: false
+      - key: Smtp__User
+        sync: false
+      - key: Smtp__Password
+        sync: false
+      - key: Smtp__From
+        sync: false
+      - key: Smtp__FromName
+        sync: false
+      - key: SITE_NAME
+        sync: false
+      - key: EVENT_TIMEZONE
+        value: Asia/Kolkata
