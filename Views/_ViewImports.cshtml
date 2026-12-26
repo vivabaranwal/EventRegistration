@@ -1,6 +1,8 @@
 @using EventRegistration
 @using EventRegistration.Models
 @using EventRegistration.Controllers
+@using EventRegistration.Infrastructure
 @using EventRegistration.Services
 @inject EventRegistration.Services.SiteOptions Site
+@inject TimeProvider Clock
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
