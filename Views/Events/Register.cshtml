@@ -1,0 +1,112 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register: " + Model.Event.Title;
+    var open = Model.Status == EventStatus.Open;
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-user-plus"></i> @Model.Event.Title</h1>
+        <p><i class="fas fa-calendar-alt"></i> @Site.FormatRange(Model.Event.StartsAt, Model.Event.EndsAt) &middot; <i class="fas fa-map-marker-alt"></i> @Model.Event.Venue</p>
+    </div>
+</div>
+
+<div class="registration-section">
+    <div class="container">
+        <div class="registration-form-container">
+            <form asp-action="Register" asp-route-id="@Model.Event.Id" method="post" class="registration-form">
+                <div class="form-header">
+                    <h2>Register</h2>
+                    @if (open)
+                    {
+                        <p>@Model.Event.SeatsLeft of @Model.Event.Capacity seats left. All fields are required.</p>
+                    }
+                </div>
+
+                @if (!open)
+                {
+                    <div class="alert alert-warning"><i class="fas fa-lock"></i> Registrations closed. @(Model.Status == EventStatus.Full ? "This event is full." : "This event has already started.")</div>
+                }
+
+                <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+                <fieldset disabled="@(!open)" class="form-fieldset">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label asp-for="Form.Name" class="form-label"><i class="fas fa-user"></i> Full Name</label>
+                            <input asp-for="Form.Name" class="form-control" placeholder="Enter your full name" maxlength="100" autocomplete="name" />
+                            <span asp-validation-for="Form.Name" class="validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label asp-for="Form.Email" class="form-label"><i class="fas fa-envelope"></i> Email Address</label>
+                            <input asp-for="Form.Email" type="email" class="form-control" placeholder="Enter your email address" maxlength="150" autocomplete="email" />
+                            <span asp-validation-for="Form.Email" class="validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label asp-for="Form.PhoneNumber" class="form-label"><i class="fas fa-phone"></i> Phone Number</label>
+                            <input asp-for="Form.PhoneNumber" type="tel" class="form-control" placeholder="Enter your phone number" maxlength="20" autocomplete="tel" />
+                            <span asp-validation-for="Form.PhoneNumber" class="validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label asp-for="Form.College" class="form-label"><i class="fas fa-university"></i> College/Institution</label>
+                            <input asp-for="Form.College" class="form-control" placeholder="Enter your college name" maxlength="200" />
+                            <span asp-validation-for="Form.College" class="validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-group-half">
+                            <label asp-for="Form.Department" class="form-label"><i class="fas fa-graduation-cap"></i> Department</label>
+                            <input asp-for="Form.Department" class="form-control" placeholder="e.g., Computer Science" maxlength="100" />
+                            <span asp-validation-for="Form.Department" class="validation-error"></span>
+                        </div>
+                        <div class="form-group form-group-half">
+                            <label asp-for="Form.Year" class="form-label"><i class="fas fa-calendar"></i> Year of Study</label>
+                            <select asp-for="Form.Year" class="form-control">
+                                <option value="">Select Year</option>
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3">3rd Year</option>
+                                <option value="4">4th Year</option>
+                            </select>
+                            <span asp-validation-for="Form.Year" class="validation-error"></span>
+                        </div>
+                    </div>
+
+                    <partial name="_Honeypot" model="@("Form.Website")" />
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large">
+                            <i class="fas fa-check"></i> Complete Registration
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.Event.Id" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </fieldset>
+            </form>
+
+            <div class="registration-info">
+                <h3>What to Expect</h3>
+                <ul>
+                    <li><i class="fas fa-check"></i> Confirmation by email</li>
+                    <li><i class="fas fa-check"></i> Calendar invite attached</li>
+                    <li><i class="fas fa-check"></i> One registration per email address</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

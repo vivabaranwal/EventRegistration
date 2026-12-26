@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, deploy-ready]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: 1
+      # Throwaway CI database, not a real secret.
+      TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Username=postgres;Password=ci-only-password;Database=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore EventRegistration.sln
+      - run: dotnet build EventRegistration.sln -c Release --no-restore
+      - run: dotnet test EventRegistration.sln -c Release --no-build --verbosity normal
+      - name: Check for vulnerable packages
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vuln.txt
+          if grep -qiE "\b(High|Critical)\b" vuln.txt; then echo "High or critical vulnerability found"; exit 1; fi
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t event-registration .
+      - name: Boot the image with no settings and check /health
+        run: |
+          docker run -d --name app -p 8080:8080 event-registration
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && break; sleep 2; done
+          curl -fsS http://localhost:8080/health | grep -q '"database"'
+          docker logs app
+          docker rm -f app

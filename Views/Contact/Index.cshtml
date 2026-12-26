@@ -1,4 +1,4 @@
-﻿@model EventRegistration.Models.Contact
+@model ContactForm
 @{
     ViewData["Title"] = "Contact Us";
 }
@@ -23,7 +23,6 @@
                 }
 
                 <form asp-action="Index" method="post" class="contact-form">
-                    @Html.AntiForgeryToken()
 
                     <div class="form-header">
                         <h2>Send us a Message</h2>
@@ -36,7 +35,7 @@
                         <label asp-for="Name" class="form-label">
                             <i class="fas fa-user"></i> Your Name
                         </label>
-                        <input asp-for="Name" class="form-control" placeholder="Enter your full name" />
+                        <input asp-for="Name" class="form-control" placeholder="Enter your full name" maxlength="100" />
                         <span asp-validation-for="Name" class="validation-error"></span>
                     </div>
 
@@ -44,7 +43,7 @@
                         <label asp-for="Email" class="form-label">
                             <i class="fas fa-envelope"></i> Email Address
                         </label>
-                        <input asp-for="Email" class="form-control" placeholder="Enter your email address" />
+                        <input asp-for="Email" type="email" class="form-control" placeholder="Enter your email address" maxlength="150" />
                         <span asp-validation-for="Email" class="validation-error"></span>
                     </div>
 
@@ -52,9 +51,11 @@
                         <label asp-for="Message" class="form-label">
                             <i class="fas fa-comment"></i> Message
                         </label>
-                        <textarea asp-for="Message" class="form-control textarea" rows="6" placeholder="Type your message here..."></textarea>
+                        <textarea asp-for="Message" class="form-control textarea" rows="6" maxlength="1000" placeholder="Type your message here..."></textarea>
                         <span asp-validation-for="Message" class="validation-error"></span>
                     </div>
+
+                    <partial name="_Honeypot" model="@("Website")" />
 
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary btn-large">
@@ -102,12 +103,6 @@
                         </div>
                     </div>
 
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        
-                    </div>
                 </div>
 
                 <div class="social-connect">
@@ -137,7 +132,5 @@
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <partial name="_ValidationScriptsPartial" />
 }

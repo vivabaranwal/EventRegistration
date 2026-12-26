@@ -1,0 +1,43 @@
+@model EventItem
+@{
+    ViewData["Title"] = Model.Title;
+    var status = (EventStatus)ViewData["Status"]!;
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1>@Model.Title</h1>
+        <p><i class="fas fa-calendar-alt"></i> @Site.FormatRange(Model.StartsAt, Model.EndsAt)</p>
+        <p><i class="fas fa-map-marker-alt"></i> @Model.Venue</p>
+    </div>
+</div>
+
+<section class="registration-section">
+    <div class="container">
+        <div class="registration-form-container">
+            <div class="registration-form">
+                <h2>About this event</h2>
+                <p class="event-description">@Model.Description</p>
+            </div>
+            <div class="registration-info">
+                <h3>Seats</h3>
+                @if (status == EventStatus.Open)
+                {
+                    <p><span class="badge badge-open">@Model.SeatsLeft of @Model.Capacity seats left</span></p>
+                    <a class="btn btn-primary btn-large" asp-action="Register" asp-route-id="@Model.Id">
+                        <i class="fas fa-user-plus"></i> Register now
+                    </a>
+                }
+                else
+                {
+                    <p><span class="badge badge-closed">Registrations closed</span></p>
+                    <p class="muted">@(status == EventStatus.Full ? "This event is full." : "This event has already started.")</p>
+                }
+                <ul>
+                    <li><i class="fas fa-check"></i> Confirmation by email</li>
+                    <li><i class="fas fa-check"></i> Calendar invite (.ics) attached</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
