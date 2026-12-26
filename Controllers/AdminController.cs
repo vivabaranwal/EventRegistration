@@ -73,6 +73,8 @@ public class AdminController : Controller
     [AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
     {
+        if (_auth.Enabled && User.Identity?.IsAuthenticated == true)
+            return RedirectToAction(nameof(Index));
         if (!_auth.Enabled)
         {
             Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -134,17 +136,17 @@ public class AdminController : Controller
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         IReadOnlyList<EventItem> events = Array.Empty<EventItem>();
-        if (_dbStatus.State != DatabaseState.NotConfigured)
+        try
         {
-            try
-            {
-                events = await _repository.ListEventsAsync(includeUnpublished: true, upcomingOnly: false, _clock.GetUtcNow(), ct);
-            }
-            catch (Exception ex) when (ex is System.Data.Common.DbException or TimeoutException)
-            {
-                // The dashboard still loads and shows the database warning.
-                _logger.LogError(ex, "Could not load events for the admin dashboard.");
-            }
+            events = await _repository.ListEventsAsync(includeUnpublished: true, upcomingOnly: false, _clock.GetUtcNow(), ct);
+        }
+        catch (DatabaseNotConfiguredException)
+        {
+            // The dashboard still loads and shows the database warning.
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or TimeoutException)
+        {
+            _logger.LogError(ex, "Could not load events for the admin dashboard.");
         }
 
         return View(new AdminDashboardViewModel
@@ -171,6 +173,8 @@ public class AdminController : Controller
     public async Task<IActionResult> NewEvent([Bind(Prefix = "Form")] EventForm form, CancellationToken ct)
     {
         ValidateEventForm(form, registeredCount: 0);
+        if (form.StartsAtLocal is { } start && _site.FromLocal(start) <= _clock.GetUtcNow())
+            ModelState.AddModelError("Form.StartsAtLocal", "A new event has to start in the future.");
         if (!ModelState.IsValid)
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -178,7 +182,9 @@ public class AdminController : Controller
         }
 
         var id = await _repository.CreateEventAsync(ToEvent(form, 0), ct);
-        TempData["AdminMessage"] = "Event created.";
+        TempData.Set(FlashKind.Success, form.IsPublished
+            ? "Event created. It is now listed on the public events page."
+            : "Event created as a draft. Tick Published when it should appear on the site.");
         return RedirectToAction(nameof(Registrations), new { id });
     }
 
@@ -218,9 +224,30 @@ public class AdminController : Controller
             return View("EventForm", new AdminEventFormViewModel { EventId = id, Form = form, RegisteredCount = ev.RegisteredCount });
         }
 
-        await _repository.UpdateEventAsync(ToEvent(form, id), ct);
-        TempData["AdminMessage"] = "Event saved.";
+        if (!await _repository.UpdateEventAsync(ToEvent(form, id), ct)) return NotFound();
+        TempData.Set(FlashKind.Success, "Event saved.");
         return RedirectToAction(nameof(Registrations), new { id });
+    }
+
+    [HttpGet("events/{id:int}/delete")]
+    public async Task<IActionResult> DeleteEvent(int id, CancellationToken ct)
+    {
+        var ev = await _repository.GetEventAsync(id, ct);
+        return ev is null ? NotFound() : View(ev);
+    }
+
+    [HttpPost("events/{id:int}/delete")]
+    [EnableRateLimiting(RateLimitPolicies.AdminWrite)]
+    [ActionName("DeleteEvent")]
+    public async Task<IActionResult> DeleteEventConfirmed(int id, CancellationToken ct)
+    {
+        var ev = await _repository.GetEventAsync(id, ct);
+        if (ev is null || !await _repository.DeleteEventAsync(id, ct)) return NotFound();
+        _logger.LogInformation("Admin deleted event {EventId} with {Count} registrations.", id, ev.RegisteredCount);
+        TempData.Set(FlashKind.Success, ev.RegisteredCount == 0
+            ? $"Deleted \"{ev.Title}\"."
+            : $"Deleted \"{ev.Title}\" and its {ev.RegisteredCount} registration(s).");
+        return RedirectToAction(nameof(Index));
     }
 
     // ---- Registrations -----------------------------------------------------
@@ -260,9 +287,23 @@ public class AdminController : Controller
         var registration = await _repository.GetRegistrationAsync(registrationId, ct);
         if (registration is null) return NotFound();
 
-        TempData["AdminMessage"] = _emailQueue.TryEnqueue(new EmailJob(registrationId))
-            ? $"Confirmation email queued for {registration.Email}. Check the email log for the result."
-            : "The email queue is full; try again in a minute.";
+        if (_emailQueue.TryEnqueue(new EmailJob(registrationId)))
+            TempData.Set(FlashKind.Success, _smtp.CurrentValue.IsConfigured
+                ? $"Confirmation email queued for {registration.Email}. Check the email log for the result."
+                : $"Email is not set up, so nothing was sent to {registration.Email}; the email log records it as skipped.");
+        else
+            TempData.Set(FlashKind.Warning, "The email queue is full; try again in a minute.");
+        return RedirectToAction(nameof(Registrations), new { id = registration.EventId });
+    }
+
+    [HttpPost("registrations/{registrationId:long}/delete")]
+    [EnableRateLimiting(RateLimitPolicies.AdminWrite)]
+    public async Task<IActionResult> DeleteRegistration(long registrationId, CancellationToken ct)
+    {
+        var registration = await _repository.GetRegistrationAsync(registrationId, ct);
+        if (registration is null || !await _repository.DeleteRegistrationAsync(registrationId, ct)) return NotFound();
+        _logger.LogInformation("Admin removed registration {RegistrationId}.", registrationId);
+        TempData.Set(FlashKind.Success, $"Removed {registration.Name} ({registration.Email}); their seat is free again.");
         return RedirectToAction(nameof(Registrations), new { id = registration.EventId });
     }
 

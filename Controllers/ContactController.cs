@@ -18,21 +18,17 @@ public class ContactController : Controller
     }
 
     [HttpGet]
-    public IActionResult Index()
-    {
-        ViewBag.SuccessMessage = TempData["ContactSuccess"] as string;
-        return View(new ContactForm());
-    }
+    public IActionResult Index() => View(new ContactForm());
 
     [HttpPost]
     [EnableRateLimiting(RateLimitPolicies.Contact)]
     public async Task<IActionResult> Index(ContactForm form, CancellationToken ct)
     {
-        const string thanks = "Thank you for your message! We'll get back to you soon.";
+        const string thanks = "Thanks, your message has been sent. We'll reply to the email address you gave.";
         if (!string.IsNullOrEmpty(form.Website))
         {
             _logger.LogWarning("Honeypot triggered on contact form.");
-            TempData["ContactSuccess"] = thanks;
+            TempData.Set(FlashKind.Success, thanks);
             return RedirectToAction(nameof(Index));
         }
 
@@ -49,7 +45,7 @@ public class ContactController : Controller
             Message = form.Message.Trim(),
         }, ct);
 
-        TempData["ContactSuccess"] = thanks;
+        TempData.Set(FlashKind.Success, thanks);
         return RedirectToAction(nameof(Index));
     }
 }

@@ -1,0 +1,37 @@
+@model EventItem
+@{
+    ViewData["Title"] = "Delete event";
+}
+<partial name="_AdminNav" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card danger-zone">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Delete "@Model.Title"?</h1>
+                <ul class="meta-list small mb-3">
+                    <li>@Icons.Svg("clock")<span>@Site.FormatRange(Model.StartsAt, Model.EndsAt)</span></li>
+                    <li>@Icons.Svg("users")<span>@Model.RegisteredCount registration@(Model.RegisteredCount == 1 ? "" : "s")</span></li>
+                </ul>
+                <div class="alert alert-danger d-flex gap-2" role="alert">
+                    @Icons.Svg("alert", "mt-1")
+                    @if (Model.RegisteredCount == 0)
+                    {
+                        <span>This can't be undone. Nobody has registered yet, so only the event itself is deleted.</span>
+                    }
+                    else
+                    {
+                        <span>This can't be undone. The event and all @Model.RegisteredCount of its registrations are deleted, and attendees' confirmation links stop working. Export the CSV first if you need the list.</span>
+                    }
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" asp-action="DeleteEvent" asp-route-id="@Model.Id" data-submit-once>
+                        <button type="submit" class="btn btn-danger" data-busy-text="Deleting…">Delete event</button>
+                    </form>
+                    <a class="btn btn-outline-secondary" asp-action="ExportCsv" asp-route-id="@Model.Id">@Icons.Svg("download")Export CSV</a>
+                    <a class="btn btn-link text-decoration-none" asp-action="EditEvent" asp-route-id="@Model.Id">Keep it</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
