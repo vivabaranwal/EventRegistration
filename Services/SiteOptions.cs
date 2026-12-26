@@ -11,6 +11,15 @@ public sealed class SiteOptions
     public TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Utc;
     public string TimeZoneId { get; init; } = "UTC";
 
+    /// <summary>Shown in the footer and on the contact page. Each is hidden when empty.</summary>
+    public string? ContactEmail { get; init; }
+    public string? ContactPhone { get; init; }
+    public string? ContactAddress { get; init; }
+
+    public const string DefaultContactEmail = "foundersclub@gmail.com";
+    public const string DefaultContactPhone = "+91 8303459955";
+    public const string DefaultContactAddress = "BEL Block, DEI";
+
     public static SiteOptions FromConfiguration(IConfiguration config, ILogger? logger = null)
     {
         var tzId = config["EVENT_TIMEZONE"];
@@ -43,7 +52,20 @@ public sealed class SiteOptions
             PublicBaseUrl = baseUrl?.Trim().TrimEnd('/'),
             TimeZone = tz,
             TimeZoneId = tzId,
+            ContactEmail = Contact(config["CONTACT_EMAIL"], DefaultContactEmail),
+            ContactPhone = Contact(config["CONTACT_PHONE"], DefaultContactPhone),
+            ContactAddress = Contact(config["CONTACT_ADDRESS"], DefaultContactAddress),
         };
+    }
+
+    /// <summary>Unset uses the default; set to "-" (or "none") to hide the line.</summary>
+    private static string? Contact(string? value, string fallback)
+    {
+        if (value is null) return fallback;
+        var trimmed = new string(value.Where(c => !char.IsControl(c)).ToArray()).Trim();
+        return trimmed.Length == 0 || trimmed is "-" || trimmed.Equals("none", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : trimmed;
     }
 
     public DateTime ToLocal(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, TimeZone).DateTime;
@@ -62,6 +84,16 @@ public sealed class SiteOptions
         return local.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture) +
                $" (GMT{sign}{offset:hh\\:mm})";
     }
+
+    /// <summary>"Sat 14 Mar" style day label for event cards.</summary>
+    public string FormatDay(DateTimeOffset value) =>
+        TimeZoneInfo.ConvertTime(value, TimeZone).ToString("ddd d MMM", CultureInfo.InvariantCulture);
+
+    public string FormatMonth(DateTimeOffset value) =>
+        TimeZoneInfo.ConvertTime(value, TimeZone).ToString("MMM", CultureInfo.InvariantCulture).ToUpperInvariant();
+
+    public string FormatDayOfMonth(DateTimeOffset value) =>
+        TimeZoneInfo.ConvertTime(value, TimeZone).Day.ToString(CultureInfo.InvariantCulture);
 
     public string FormatTime(DateTimeOffset value) =>
         TimeZoneInfo.ConvertTime(value, TimeZone).ToString("h:mm tt", CultureInfo.InvariantCulture);

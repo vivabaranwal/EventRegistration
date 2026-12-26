@@ -16,7 +16,7 @@ public sealed class PostgresEventRepository : IEventRepository
         "(SELECT count(*) FROM registrations r WHERE r.event_id = e.id)::int AS registered_count";
 
     private const string RegistrationColumns =
-        "id, event_id, name, email, phone, college, department, year, created_at";
+        "id, event_id, name, email, phone, college, department, year, created_at, confirmation_code";
 
     internal const string ListEventsSql =
         "SELECT " + EventColumns + " FROM events e " +
@@ -33,6 +33,8 @@ public sealed class PostgresEventRepository : IEventRepository
         "UPDATE events SET title = @title, description = @description, venue = @venue, starts_at = @starts_at, " +
         "ends_at = @ends_at, capacity = @capacity, is_published = @is_published, updated_at = now() WHERE id = @id";
 
+    internal const string DeleteEventSql = "DELETE FROM events WHERE id = @id";
+
     internal const string EmailExistsSql =
         "SELECT EXISTS (SELECT 1 FROM registrations WHERE event_id = @event_id AND email = @email)";
 
@@ -43,12 +45,17 @@ public sealed class PostgresEventRepository : IEventRepository
         "SELECT count(*)::int FROM registrations WHERE event_id = @id";
 
     internal const string InsertRegistrationSql =
-        "INSERT INTO registrations (event_id, name, email, phone, college, department, year) " +
-        "VALUES (@event_id, @name, @email, @phone, @college, @department, @year) " +
+        "INSERT INTO registrations (event_id, name, email, phone, college, department, year, confirmation_code) " +
+        "VALUES (@event_id, @name, @email, @phone, @college, @department, @year, @confirmation_code) " +
         "ON CONFLICT ON CONSTRAINT uq_registrations_event_email DO NOTHING RETURNING id";
 
     internal const string GetRegistrationSql =
         "SELECT " + RegistrationColumns + " FROM registrations WHERE id = @id";
+
+    internal const string GetRegistrationByCodeSql =
+        "SELECT " + RegistrationColumns + " FROM registrations WHERE confirmation_code = @code";
+
+    internal const string DeleteRegistrationSql = "DELETE FROM registrations WHERE id = @id";
 
     internal const string ListRegistrationsSql =
         "SELECT " + RegistrationColumns + " FROM registrations WHERE event_id = @event_id " +
@@ -105,6 +112,13 @@ public sealed class PostgresEventRepository : IEventRepository
         return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
 
+    public async Task<bool> DeleteEventAsync(int id, CancellationToken ct = default)
+    {
+        await using var cmd = _db.Require().CreateCommand(DeleteEventSql);
+        cmd.Parameters.AddWithValue("id", id);
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+    }
+
     public async Task<bool> IsEmailRegisteredAsync(int eventId, string normalizedEmail, CancellationToken ct = default)
     {
         await using var cmd = _db.Require().CreateCommand(EmailExistsSql);
@@ -115,6 +129,9 @@ public sealed class PostgresEventRepository : IEventRepository
 
     public async Task<AddRegistrationResult> AddRegistrationAsync(Registration registration, DateTimeOffset now, CancellationToken ct = default)
     {
+        if (string.IsNullOrEmpty(registration.ConfirmationCode))
+            registration.ConfirmationCode = ConfirmationCodes.New();
+
         await using var conn = await _db.Require().OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
@@ -151,6 +168,7 @@ public sealed class PostgresEventRepository : IEventRepository
             insert.Parameters.AddWithValue("college", registration.College);
             insert.Parameters.AddWithValue("department", registration.Department);
             insert.Parameters.AddWithValue("year", (short)registration.Year);
+            insert.Parameters.AddWithValue("confirmation_code", registration.ConfirmationCode);
             newId = await insert.ExecuteScalarAsync(ct);
         }
 
@@ -167,6 +185,21 @@ public sealed class PostgresEventRepository : IEventRepository
         cmd.Parameters.AddWithValue("id", id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct) ? ReadRegistration(reader) : null;
+    }
+
+    public async Task<Registration?> GetRegistrationByCodeAsync(string confirmationCode, CancellationToken ct = default)
+    {
+        await using var cmd = _db.Require().CreateCommand(GetRegistrationByCodeSql);
+        cmd.Parameters.AddWithValue("code", confirmationCode);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct) ? ReadRegistration(reader) : null;
+    }
+
+    public async Task<bool> DeleteRegistrationAsync(long id, CancellationToken ct = default)
+    {
+        await using var cmd = _db.Require().CreateCommand(DeleteRegistrationSql);
+        cmd.Parameters.AddWithValue("id", id);
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
 
     public async Task<IReadOnlyList<Registration>> ListRegistrationsAsync(int eventId, string? search, int limit, CancellationToken ct = default)
@@ -291,6 +324,7 @@ public sealed class PostgresEventRepository : IEventRepository
         Department = r.GetString(6),
         Year = r.GetInt16(7),
         CreatedAt = r.GetFieldValue<DateTimeOffset>(8),
+        ConfirmationCode = r.GetString(9),
     };
 
     private static string? Truncate(string? value, int max) =>

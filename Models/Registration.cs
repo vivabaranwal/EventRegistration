@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
 
 namespace EventRegistration.Models;
 
@@ -53,4 +54,29 @@ public class Registration
     public string Department { get; set; } = string.Empty;
     public int Year { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Random, unguessable code in the attendee's confirmation link (/registrations/{code}).
+    /// Whoever has the link can see and cancel this one registration, nothing else.
+    /// </summary>
+    public string ConfirmationCode { get; set; } = string.Empty;
+}
+
+public static class ConfirmationCodes
+{
+    public const int MinLength = 22;
+    public const int MaxLength = 32;
+
+    /// <summary>128 random bits as URL-safe base64 (22 characters).</summary>
+    public static string New() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>
+    /// True for anything that could be a code: new ones are 22 URL-safe base64 characters,
+    /// codes back-filled by the database for older rows are 32 hex characters.
+    /// </summary>
+    public static bool LooksValid(string? code) =>
+        code is { Length: >= MinLength and <= MaxLength } &&
+        code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 }

@@ -1,0 +1,11 @@
+@{
+    var flash = TempData.Take();
+}
+@if (flash is { } f)
+{
+    <div class="alert @Flash.CssClass(f.Kind) alert-dismissible fade show d-flex align-items-start gap-2" role="@(f.Kind is FlashKind.Danger or FlashKind.Warning ? "alert" : "status")">
+        @Icons.Svg(f.Kind == FlashKind.Success ? "check-circle" : f.Kind == FlashKind.Info ? "info" : "alert", "flex-shrink-0 mt-1")
+        <div class="flex-grow-1">@f.Text</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

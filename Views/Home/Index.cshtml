@@ -1,66 +1,48 @@
 @model IReadOnlyList<EventItem>
 @{
-    ViewData["Title"] = "Events";
-    var now = DateTimeOffset.UtcNow;
+    ViewData["Title"] = "Upcoming events";
 }
 
-<div class="hero-section">
-    <div class="hero-content">
-        <div class="hero-text">
-            <h1 class="hero-title">@Site.SiteName</h1>
-            <p class="hero-subtitle">Workshops, hackathons and meetups for students. Pick an event below and register in under a minute; your confirmation and a calendar invite arrive by email.</p>
-            <div class="hero-buttons">
-                <a href="#events" class="btn btn-primary">
-                    <i class="fas fa-calendar-alt"></i> See upcoming events
-                </a>
-                <a asp-controller="Contact" asp-action="Index" class="btn btn-secondary">
-                    <i class="fas fa-question-circle"></i> Ask a question
-                </a>
+@section Hero {
+    <section class="hero">
+        <div class="container py-5">
+            <h1 class="display-6 fw-bold mb-3">@Site.SiteName</h1>
+            <p class="lead mb-4">Workshops, hackathons and meetups for students. Pick an event, register in under a minute and keep your confirmation link to view or cancel your seat later.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="#events" class="btn btn-primary btn-lg">See upcoming events</a>
+                <a asp-controller="Contact" asp-action="Index" class="btn btn-outline-secondary btn-lg">Ask a question</a>
             </div>
         </div>
-        <div class="hero-animation">
-            <div class="floating-element"><i class="fas fa-code"></i></div>
-            <div class="floating-element"><i class="fas fa-robot"></i></div>
-            <div class="floating-element"><i class="fas fa-cloud"></i></div>
-        </div>
-    </div>
-</div>
+    </section>
+}
 
-<section id="events" class="event-details">
-    <div class="container">
-        <h2 class="section-title">Upcoming Events</h2>
-        @if (Model.Count == 0)
+<section id="events" aria-labelledby="events-heading">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <h2 id="events-heading" class="h4 mb-0">Upcoming events</h2>
+        @if (Model.Count > 0)
         {
-            <p class="empty-state">No upcoming events right now. Check back soon!</p>
-        }
-        else
-        {
-            <div class="features-grid">
-                @foreach (var ev in Model)
-                {
-                    var status = EventRules.GetStatus(ev, now);
-                    <div class="feature-card event-card">
-                        <div class="feature-icon"><i class="fas fa-laptop-code"></i></div>
-                        <h3>@ev.Title</h3>
-                        <p class="event-meta"><i class="fas fa-calendar-alt"></i> @Site.Format(ev.StartsAt)</p>
-                        <p class="event-meta"><i class="fas fa-map-marker-alt"></i> @ev.Venue</p>
-                        @if (status == EventStatus.Open)
-                        {
-                            <p><span class="badge badge-open">@ev.SeatsLeft of @ev.Capacity seats left</span></p>
-                            <a class="btn btn-primary" asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id">
-                                <i class="fas fa-info-circle"></i> Details &amp; register
-                            </a>
-                        }
-                        else
-                        {
-                            <p><span class="badge badge-closed">Registrations closed</span></p>
-                            <a class="btn btn-secondary" asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id">
-                                <i class="fas fa-info-circle"></i> Details
-                            </a>
-                        }
-                    </div>
-                }
-            </div>
+            <p class="text-muted small mb-0">@Model.Count event@(Model.Count == 1 ? "" : "s") · times in @Site.TimeZoneId</p>
         }
     </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            @Icons.Svg("calendar")
+            <h3>No upcoming events right now</h3>
+            <p class="mb-3">New workshops and meetups are added here as soon as they're planned.</p>
+            <a asp-controller="Contact" asp-action="Index" class="btn btn-outline-primary">Suggest an event</a>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            @foreach (var ev in Model)
+            {
+                <div class="col">
+                    <partial name="_EventCard" model="ev" />
+                </div>
+            }
+        </div>
+    }
 </section>

@@ -50,6 +50,39 @@ public sealed class TestApp : WebApplicationFactory<Program>
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
+    /// <summary>Signs the client in to /admin with the test password.</summary>
+    public static async Task LoginAsync(HttpClient client)
+    {
+        var token = await AntiforgeryTokenAsync(client, "/admin/login");
+        var response = await client.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["password"] = AdminPassword,
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    /// <summary>GETs a page for its antiforgery token, then POSTs the fields with it.</summary>
+    public static async Task<HttpResponseMessage> PostFormAsync(HttpClient client, string pageUrl, string postUrl, Dictionary<string, string>? fields = null)
+    {
+        var all = new Dictionary<string, string>(fields ?? new Dictionary<string, string>())
+        {
+            ["__RequestVerificationToken"] = await AntiforgeryTokenAsync(client, pageUrl),
+        };
+        return await client.PostAsync(postUrl, new FormUrlEncodedContent(all));
+    }
+
+    public static Dictionary<string, string> EventFields(string title, string start = "2031-05-01T10:00", string end = "2031-05-01T12:00",
+        int capacity = 25, bool published = true) => new()
+    {
+        ["Form.Title"] = title,
+        ["Form.Description"] = "Two hours of hands-on work.",
+        ["Form.Venue"] = "Lab 3",
+        ["Form.StartsAtLocal"] = start,
+        ["Form.EndsAtLocal"] = end,
+        ["Form.Capacity"] = capacity.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["Form.IsPublished"] = published ? "true" : "false",
+    };
+
     public static Dictionary<string, string> RegistrationFields(string token, string email) => new()
     {
         ["__RequestVerificationToken"] = token,

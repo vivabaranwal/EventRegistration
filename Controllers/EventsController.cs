@@ -5,7 +5,6 @@ using EventRegistration.Services;
 using EventRegistration.Services.Email;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 
 namespace EventRegistration.Controllers;
 
@@ -22,17 +21,15 @@ public class EventsController : Controller
     private readonly IEventRepository _repository;
     private readonly RegistrationService _registrations;
     private readonly EmailQueue _emailQueue;
-    private readonly IOptionsMonitor<SmtpOptions> _smtp;
     private readonly TimeProvider _clock;
     private readonly ILogger<EventsController> _logger;
 
     public EventsController(IEventRepository repository, RegistrationService registrations, EmailQueue emailQueue,
-        IOptionsMonitor<SmtpOptions> smtp, TimeProvider clock, ILogger<EventsController> logger)
+        TimeProvider clock, ILogger<EventsController> logger)
     {
         _repository = repository;
         _registrations = registrations;
         _emailQueue = emailQueue;
-        _smtp = smtp;
         _clock = clock;
         _logger = logger;
     }
@@ -82,9 +79,8 @@ public class EventsController : Controller
                 _logger.LogError("Email queue full; confirmation for registration {RegistrationId} not queued.", registration.Id);
             _logger.LogInformation("Registration {RegistrationId} saved for event {EventId}.", registration.Id, id);
 
-            TempData["RegName"] = registration.Name;
-            TempData["RegEmail"] = registration.Email;
-            return RedirectToAction(nameof(Registered), new { id });
+            TempData["JustRegistered"] = true;
+            return RedirectToAction(nameof(RegistrationsController.Show), "Registrations", new { code = registration.ConfirmationCode });
         }
 
         Response.StatusCode = result.Outcome switch
@@ -98,14 +94,10 @@ public class EventsController : Controller
         return View(new RegisterViewModel { Event = fresh, Form = form, Status = EventRules.GetStatus(fresh, _clock.GetUtcNow()) });
     }
 
+    /// <summary>
+    /// The old confirmation URL. Confirmations now live at /registrations/{code}, which keeps
+    /// working after a refresh; anyone landing here goes to the event page instead.
+    /// </summary>
     [HttpGet("{id:int}/registered")]
-    public async Task<IActionResult> Registered(int id, CancellationToken ct)
-    {
-        var ev = await _repository.GetEventAsync(id, ct);
-        if (ev is null || !ev.IsPublished) return NotFound();
-        ViewData["Name"] = TempData["RegName"] as string;
-        ViewData["Email"] = TempData["RegEmail"] as string;
-        ViewData["SmtpConfigured"] = _smtp.CurrentValue.IsConfigured;
-        return View(ev);
-    }
+    public IActionResult Registered(int id) => RedirectToAction(nameof(Details), new { id });
 }

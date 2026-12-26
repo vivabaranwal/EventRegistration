@@ -3,62 +3,89 @@
     var editing = Model.EventId is not null;
     ViewData["Title"] = editing ? "Edit event" : "New event";
 }
-<section class="admin-section">
-    <div class="container">
-        <h1>@ViewData["Title"]</h1>
-        <partial name="_AdminNav" />
+<partial name="_AdminNav" />
 
-        <form method="post" class="registration-form" asp-action="@(editing ? "EditEvent" : "NewEvent")" asp-route-id="@Model.EventId">
-            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Events</a></li>
+        @if (editing)
+        {
+            <li class="breadcrumb-item"><a asp-action="Registrations" asp-route-id="@Model.EventId">@(string.IsNullOrWhiteSpace(Model.Form.Title) ? "Event" : Model.Form.Title)</a></li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+    </ol>
+</nav>
 
-            <div class="form-group">
-                <label asp-for="Form.Title" class="form-label">Title</label>
-                <input asp-for="Form.Title" class="form-control" maxlength="150" />
-                <span asp-validation-for="Form.Title" class="validation-error"></span>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 class="h3 page-title mb-4">@ViewData["Title"]</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" asp-action="@(editing ? "EditEvent" : "NewEvent")" asp-route-id="@Model.EventId" novalidate data-submit-once>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Form.Title" class="form-label">Title</label>
+                            <input asp-for="Form.Title" class="form-control" maxlength="150" />
+                            <span asp-validation-for="Form.Title"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Form.Description" class="form-label">Description</label>
+                            <textarea asp-for="Form.Description" class="form-control" rows="6" maxlength="4000" aria-describedby="description-help"></textarea>
+                            <div id="description-help" class="form-text">Plain text; line breaks are kept.</div>
+                            <span asp-validation-for="Form.Description"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Form.Venue" class="form-label">Venue</label>
+                            <input asp-for="Form.Venue" class="form-control" maxlength="200" />
+                            <span asp-validation-for="Form.Venue"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Form.StartsAtLocal" class="form-label">Starts</label>
+                            <input asp-for="Form.StartsAtLocal" type="datetime-local" class="form-control" aria-describedby="tz-help" />
+                            <span asp-validation-for="Form.StartsAtLocal"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Form.EndsAtLocal" class="form-label">Ends</label>
+                            <input asp-for="Form.EndsAtLocal" type="datetime-local" class="form-control" aria-describedby="tz-help" />
+                            <span asp-validation-for="Form.EndsAtLocal"></span>
+                        </div>
+                        <div class="col-12"><p id="tz-help" class="form-text mt-0">Times are in @Site.TimeZoneId.</p></div>
+                        <div class="col-md-6">
+                            <label asp-for="Form.Capacity" class="form-label">Capacity (seats)</label>
+                            <input asp-for="Form.Capacity" type="number" min="@Math.Max(1, Model.RegisteredCount)" max="100000" class="form-control" aria-describedby="capacity-help" />
+                            <div id="capacity-help" class="form-text">@(editing ? $"{Model.RegisteredCount} already registered; capacity can't go below that." : "Registrations close automatically when it's full.")</div>
+                            <span asp-validation-for="Form.Capacity"></span>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch mt-md-4">
+                                <input asp-for="Form.IsPublished" class="form-check-input" role="switch" />
+                                <label asp-for="Form.IsPublished" class="form-check-label">Published (visible on the site)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary" data-busy-text="Saving…">@(editing ? "Save changes" : "Create event")</button>
+                        <a class="btn btn-link text-decoration-none" asp-action="@(editing ? "Registrations" : "Index")" asp-route-id="@Model.EventId">Cancel</a>
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label asp-for="Form.Description" class="form-label">Description</label>
-                <textarea asp-for="Form.Description" class="form-control textarea" rows="6" maxlength="4000"></textarea>
-                <span asp-validation-for="Form.Description" class="validation-error"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Form.Venue" class="form-label">Venue</label>
-                <input asp-for="Form.Venue" class="form-control" maxlength="200" />
-                <span asp-validation-for="Form.Venue" class="validation-error"></span>
-            </div>
-            <div class="form-row">
-                <div class="form-group form-group-half">
-                    <label asp-for="Form.StartsAtLocal" class="form-label">Starts (@Site.TimeZoneId)</label>
-                    <input asp-for="Form.StartsAtLocal" type="datetime-local" class="form-control" />
-                    <span asp-validation-for="Form.StartsAtLocal" class="validation-error"></span>
-                </div>
-                <div class="form-group form-group-half">
-                    <label asp-for="Form.EndsAtLocal" class="form-label">Ends (@Site.TimeZoneId)</label>
-                    <input asp-for="Form.EndsAtLocal" type="datetime-local" class="form-control" />
-                    <span asp-validation-for="Form.EndsAtLocal" class="validation-error"></span>
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-group form-group-half">
-                    <label asp-for="Form.Capacity" class="form-label">Capacity (seats)</label>
-                    <input asp-for="Form.Capacity" type="number" min="1" max="100000" class="form-control" />
-                    <span asp-validation-for="Form.Capacity" class="validation-error"></span>
-                    @if (editing)
-                    {
-                        <small class="muted">@Model.RegisteredCount already registered.</small>
-                    }
-                </div>
-                <div class="form-group form-group-half checkbox-group">
-                    <label class="form-label"><input asp-for="Form.IsPublished" /> Published (visible on the site)</label>
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Save</button>
-                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
-            </div>
-        </form>
+        </div>
     </div>
-</section>
+
+    @if (editing)
+    {
+        <aside class="col-lg-4">
+            <div class="card danger-zone">
+                <div class="card-header">Delete event</div>
+                <div class="card-body">
+                    <p class="small text-muted">Deleting removes the event and its @Model.RegisteredCount registration@(Model.RegisteredCount == 1 ? "" : "s") for good. To just hide it, untick Published instead.</p>
+                    <a class="btn btn-outline-danger" asp-action="DeleteEvent" asp-route-id="@Model.EventId">@Icons.Svg("trash")Delete this event…</a>
+                </div>
+            </div>
+        </aside>
+    }
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

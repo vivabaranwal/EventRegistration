@@ -63,11 +63,14 @@ public static class RateLimitPolicies
     public static readonly string TooManyRequestsPage = $"""
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Too many requests</title><link rel="stylesheet" href="/css/site.css"></head>
-<body><main class="main-content"><div class="confirmation-section"><div class="container"><div class="confirmation-card">
-<h1>Slow down a little</h1>
-<p>{WebUtility.HtmlEncode("You've sent too many requests in a short time. Please wait a minute and try again.")}</p>
-<p><a class="btn btn-primary" href="/">Back to events</a></p>
-</div></div></div></main></body></html>
+<title>Too many requests</title>
+<link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css"><link rel="stylesheet" href="/css/site.css"></head>
+<body><main class="container py-5"><div class="row justify-content-center"><div class="col-md-8 col-lg-6">
+<div class="card text-center"><div class="card-body p-5">
+<p class="status-code mb-3">429</p>
+<h1 class="h4 mb-3">Slow down a little</h1>
+<p class="text-muted">{WebUtility.HtmlEncode("You've sent too many requests in a short time. Please wait a minute and try again.")}</p>
+<a class="btn btn-primary" href="/">Back to events</a>
+</div></div></div></div></main></body></html>
 """;
 }

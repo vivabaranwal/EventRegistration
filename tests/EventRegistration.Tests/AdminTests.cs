@@ -7,7 +7,7 @@ public class AdminTests
     public static readonly string[] AdminGetRoutes =
     {
         "/admin", "/admin/events/new", "/admin/events/1/edit", "/admin/events/1/registrations",
-        "/admin/events/1/registrations.csv", "/admin/messages", "/admin/email-log",
+        "/admin/events/1/registrations.csv", "/admin/messages", "/admin/email-log", "/admin/events/1/delete",
     };
 
     public static IEnumerable<object[]> GetRoutes() => AdminGetRoutes.Select(r => new object[] { r });
@@ -27,10 +27,13 @@ public class AdminTests
     [InlineData("/admin/events/new")]
     [InlineData("/admin/events/1/edit")]
     [InlineData("/admin/registrations/1/resend")]
+    [InlineData("/admin/registrations/1/delete")]
+    [InlineData("/admin/events/1/delete")]
     public async Task Admin_posts_are_rejected_without_auth(string route)
     {
         await using var app = new TestApp();
-        app.Repository.Seed("Workshop", DateTimeOffset.UtcNow.AddDays(3), 10);
+        var ev = app.Repository.Seed("Workshop", DateTimeOffset.UtcNow.AddDays(3), 10);
+        await app.Repository.AddRegistrationAsync(new Models.Registration { EventId = ev.Id, Name = "A", Email = "a@example.com" }, DateTimeOffset.UtcNow);
         var client = app.Client();
         // Even with a valid antiforgery token, no cookie means no access.
         var token = await TestApp.AntiforgeryTokenAsync(client, "/admin/login");
@@ -41,6 +44,7 @@ public class AdminTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("/admin/login", response.Headers.Location!.ToString());
         Assert.Equal("Workshop", (await app.Repository.GetEventAsync(1))!.Title);
+        Assert.Single(app.Repository.Registrations);
     }
 
     [Fact]

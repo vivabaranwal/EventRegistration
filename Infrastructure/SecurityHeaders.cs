@@ -2,12 +2,13 @@ namespace EventRegistration.Infrastructure;
 
 public static class SecurityHeaders
 {
-    // Font Awesome comes from cdnjs; site.js injects small <style> blocks, hence 'unsafe-inline' for styles only.
+    // Everything (Bootstrap, jQuery validation, icons) is served from wwwroot, and no page
+    // uses inline scripts or style attributes, so nothing outside 'self' is allowed.
     public const string ContentSecurityPolicy =
         "default-src 'self'; " +
         "script-src 'self'; " +
-        "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-        "font-src 'self' https://cdnjs.cloudflare.com data:; " +
+        "style-src 'self'; " +
+        "font-src 'self'; " +
         "img-src 'self' data:; " +
         "connect-src 'self'; " +
         "form-action 'self'; " +

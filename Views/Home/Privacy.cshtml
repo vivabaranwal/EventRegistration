@@ -1,17 +1,19 @@
 @{
     ViewData["Title"] = "Privacy";
 }
-<div class="page-header">
-    <div class="container">
-        <h1><i class="fas fa-user-shield"></i> Privacy</h1>
-    </div>
-</div>
-<section class="registration-section">
-    <div class="container">
-        <div class="registration-form">
-            <p>When you register we store your name, email, phone number, college, department and year of study so the organisers can run the event. Your email is used to send your confirmation and calendar invite.</p>
-            <p>Messages sent through the contact form are stored so the organisers can reply.</p>
-            <p>Only the club's organisers can see this data. To have your data removed, use the contact form.</p>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h2 page-title mb-4">Privacy</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">What we store</h2>
+                <p>When you register we store your name, email, phone number, college, department and year of study so the organisers can run the event. Your email is used to send your confirmation and calendar invite.</p>
+                <p>Messages sent through the contact form are stored so the organisers can reply.</p>
+                <h2 class="h5 mt-4">Who can see it</h2>
+                <p>Only the club's organisers can see this data, plus anyone you share your personal confirmation link with.</p>
+                <h2 class="h5 mt-4">Removing your data</h2>
+                <p class="mb-0">Cancelling a registration with your confirmation link deletes it. For anything else, <a asp-controller="Contact" asp-action="Index">contact us</a>.</p>
+            </div>
         </div>
     </div>
-</section>
+</div>
