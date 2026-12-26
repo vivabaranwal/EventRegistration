@@ -30,9 +30,18 @@ CREATE TABLE IF NOT EXISTS registrations (
     department  VARCHAR(100) NOT NULL,
     year        SMALLINT     NOT NULL,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    -- Random code in the attendee's confirmation link; see Registration.ConfirmationCode.
+    confirmation_code  VARCHAR(32) NOT NULL,
     CONSTRAINT uq_registrations_event_email UNIQUE (event_id, email),
     CONSTRAINT ck_registrations_year CHECK (year BETWEEN 1 AND 4)
 );
+
+-- Databases created before confirmation links existed: add the column and give every
+-- older registration a code (32 hex characters from gen_random_uuid, built in since PG 13).
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS confirmation_code VARCHAR(32);
+UPDATE registrations SET confirmation_code = replace(gen_random_uuid()::text, '-', '') WHERE confirmation_code IS NULL;
+ALTER TABLE registrations ALTER COLUMN confirmation_code SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_registrations_confirmation_code ON registrations (confirmation_code);
 
 CREATE TABLE IF NOT EXISTS contact_messages (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

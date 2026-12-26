@@ -94,6 +94,22 @@ public sealed class InMemoryEventRepository : IEventRepository
         }
     }
 
+    public Task<bool> DeleteEventAsync(int id, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var removed = _events.RemoveAll(e => e.Id == id) > 0;
+            if (removed)
+            {
+                var ids = _registrations.Where(r => r.EventId == id).Select(r => r.Id).ToHashSet();
+                _registrations.RemoveAll(r => ids.Contains(r.Id));
+                foreach (var entry in _emailLog.Where(e => e.RegistrationId is { } rid && ids.Contains(rid)))
+                    entry.RegistrationId = null;
+            }
+            return Task.FromResult(removed);
+        }
+    }
+
     public Task<bool> IsEmailRegisteredAsync(int eventId, string normalizedEmail, CancellationToken ct = default)
     {
         lock (_gate)
@@ -103,6 +119,8 @@ public sealed class InMemoryEventRepository : IEventRepository
     public async Task<AddRegistrationResult> AddRegistrationAsync(Registration registration, DateTimeOffset now, CancellationToken ct = default)
     {
         await Task.Yield(); // let concurrent callers interleave
+        if (string.IsNullOrEmpty(registration.ConfirmationCode))
+            registration.ConfirmationCode = ConfirmationCodes.New();
         lock (_gate)
         {
             var ev = _events.FirstOrDefault(e => e.Id == registration.EventId);
@@ -123,6 +141,7 @@ public sealed class InMemoryEventRepository : IEventRepository
                 Department = registration.Department,
                 Year = registration.Year,
                 CreatedAt = now,
+                ConfirmationCode = registration.ConfirmationCode,
             };
             _registrations.Add(saved);
             return new AddRegistrationResult(AddRegistrationOutcome.Added, saved.Id);
@@ -132,6 +151,23 @@ public sealed class InMemoryEventRepository : IEventRepository
     public Task<Registration?> GetRegistrationAsync(long id, CancellationToken ct = default)
     {
         lock (_gate) return Task.FromResult(_registrations.FirstOrDefault(r => r.Id == id));
+    }
+
+    public Task<Registration?> GetRegistrationByCodeAsync(string confirmationCode, CancellationToken ct = default)
+    {
+        lock (_gate) return Task.FromResult(_registrations.FirstOrDefault(r => r.ConfirmationCode == confirmationCode));
+    }
+
+    public Task<bool> DeleteRegistrationAsync(long id, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var removed = _registrations.RemoveAll(r => r.Id == id) > 0;
+            if (removed)
+                foreach (var entry in _emailLog.Where(e => e.RegistrationId == id))
+                    entry.RegistrationId = null;
+            return Task.FromResult(removed);
+        }
     }
 
     public Task<IReadOnlyList<Registration>> ListRegistrationsAsync(int eventId, string? search, int limit, CancellationToken ct = default)
@@ -162,7 +198,7 @@ public sealed class InMemoryEventRepository : IEventRepository
 
     public Task<IReadOnlyList<ContactMessage>> ListContactMessagesAsync(int limit, CancellationToken ct = default)
     {
-        lock (_gate) return Task.FromResult<IReadOnlyList<ContactMessage>>(_messages.Take(limit).ToList());
+        lock (_gate) return Task.FromResult<IReadOnlyList<ContactMessage>>(_messages.AsEnumerable().Reverse().Take(limit).ToList());
     }
 
     public Task AddEmailLogAsync(EmailLogEntry entry, CancellationToken ct = default)
@@ -178,6 +214,6 @@ public sealed class InMemoryEventRepository : IEventRepository
 
     public Task<IReadOnlyList<EmailLogEntry>> ListEmailLogAsync(int limit, CancellationToken ct = default)
     {
-        lock (_gate) return Task.FromResult<IReadOnlyList<EmailLogEntry>>(_emailLog.Take(limit).ToList());
+        lock (_gate) return Task.FromResult<IReadOnlyList<EmailLogEntry>>(_emailLog.AsEnumerable().Reverse().Take(limit).ToList());
     }
 }

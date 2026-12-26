@@ -24,15 +24,21 @@ public interface IEventRepository
     Task<int> CreateEventAsync(EventItem ev, CancellationToken ct = default);
     Task<bool> UpdateEventAsync(EventItem ev, CancellationToken ct = default);
 
+    /// <summary>Deletes the event; its registrations go with it (ON DELETE CASCADE).</summary>
+    Task<bool> DeleteEventAsync(int id, CancellationToken ct = default);
+
     Task<bool> IsEmailRegisteredAsync(int eventId, string normalizedEmail, CancellationToken ct = default);
 
     /// <summary>
     /// Saves a registration atomically: the capacity check, the duplicate check and the
     /// insert happen under one lock, so two people can never take the last seat.
+    /// Fills in <see cref="Registration.ConfirmationCode"/> when it is empty.
     /// </summary>
     Task<AddRegistrationResult> AddRegistrationAsync(Registration registration, DateTimeOffset now, CancellationToken ct = default);
 
     Task<Registration?> GetRegistrationAsync(long id, CancellationToken ct = default);
+    Task<Registration?> GetRegistrationByCodeAsync(string confirmationCode, CancellationToken ct = default);
+    Task<bool> DeleteRegistrationAsync(long id, CancellationToken ct = default);
     Task<IReadOnlyList<Registration>> ListRegistrationsAsync(int eventId, string? search, int limit, CancellationToken ct = default);
 
     Task AddContactMessageAsync(ContactMessage message, CancellationToken ct = default);

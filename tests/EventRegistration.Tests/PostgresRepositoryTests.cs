@@ -151,6 +151,92 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         Assert.Equal("sent", log.Status);
         Assert.Equal(reg.Id, log.RegistrationId);
     }
+
+    [PostgresFact]
+    public async Task Confirmation_codes_are_stored_unique_and_found()
+    {
+        await InitSchemaAsync();
+        var id = await _repo.CreateEventAsync(NewEvent(10));
+        var now = DateTimeOffset.UtcNow;
+        var a = Reg(id, "a@example.com");
+        var b = Reg(id, "b@example.com");
+        await _repo.AddRegistrationAsync(a, now);
+        await _repo.AddRegistrationAsync(b, now);
+
+        Assert.True(ConfirmationCodes.LooksValid(a.ConfirmationCode));
+        Assert.NotEqual(a.ConfirmationCode, b.ConfirmationCode);
+        var found = await _repo.GetRegistrationByCodeAsync(a.ConfirmationCode);
+        Assert.Equal("a@example.com", found!.Email);
+        Assert.Equal(a.ConfirmationCode, found.ConfirmationCode);
+        Assert.Null(await _repo.GetRegistrationByCodeAsync(ConfirmationCodes.New()));
+    }
+
+    [PostgresFact]
+    public async Task Deleting_a_registration_frees_the_seat_and_keeps_the_email_log()
+    {
+        await InitSchemaAsync();
+        var id = await _repo.CreateEventAsync(NewEvent(capacity: 1));
+        var now = DateTimeOffset.UtcNow;
+        var first = Reg(id, "a@example.com");
+        var added = await _repo.AddRegistrationAsync(first, now);
+        await _repo.AddEmailLogAsync(new EmailLogEntry { RegistrationId = added.RegistrationId, Recipient = first.Email, Subject = "S", Status = "skipped" });
+        Assert.Equal(AddRegistrationOutcome.Full, (await _repo.AddRegistrationAsync(Reg(id, "b@example.com"), now)).Outcome);
+
+        Assert.True(await _repo.DeleteRegistrationAsync(added.RegistrationId));
+        Assert.False(await _repo.DeleteRegistrationAsync(added.RegistrationId));
+        Assert.Null(await _repo.GetRegistrationByCodeAsync(first.ConfirmationCode));
+        Assert.Equal(0, (await _repo.GetEventAsync(id))!.RegisteredCount);
+        Assert.Null(Assert.Single(await _repo.ListEmailLogAsync(10)).RegistrationId);
+        Assert.Equal(AddRegistrationOutcome.Added, (await _repo.AddRegistrationAsync(Reg(id, "b@example.com"), now)).Outcome);
+    }
+
+    [PostgresFact]
+    public async Task Deleting_an_event_removes_its_registrations()
+    {
+        await InitSchemaAsync();
+        var keep = await _repo.CreateEventAsync(NewEvent(10));
+        var gone = await _repo.CreateEventAsync(NewEvent(10));
+        var now = DateTimeOffset.UtcNow;
+        await _repo.AddRegistrationAsync(Reg(keep, "a@example.com"), now);
+        var doomed = Reg(gone, "a@example.com");
+        await _repo.AddRegistrationAsync(doomed, now);
+
+        Assert.True(await _repo.DeleteEventAsync(gone));
+        Assert.False(await _repo.DeleteEventAsync(gone));
+        Assert.Null(await _repo.GetEventAsync(gone));
+        Assert.Null(await _repo.GetRegistrationByCodeAsync(doomed.ConfirmationCode));
+        Assert.Single(await _repo.ListEventsAsync(true, false, now));
+        Assert.Single(await _repo.ListRegistrationsAsync(keep, null, 10));
+    }
+
+    [PostgresFact]
+    public async Task Schema_upgrade_gives_older_registrations_a_code()
+    {
+        // A database created before confirmation codes existed, with one registration in it.
+        await using (var conn = await _db.Require().OpenConnectionAsync())
+        {
+            const string oldSchema =
+                "CREATE TABLE events (id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, title VARCHAR(150) NOT NULL, " +
+                "description VARCHAR(4000) NOT NULL, venue VARCHAR(200) NOT NULL, starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL, " +
+                "capacity INTEGER NOT NULL, is_published BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), " +
+                "updated_at TIMESTAMPTZ NOT NULL DEFAULT now());" +
+                "CREATE TABLE registrations (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events (id) ON DELETE CASCADE, " +
+                "name VARCHAR(100) NOT NULL, email VARCHAR(150) NOT NULL, phone VARCHAR(20) NOT NULL, college VARCHAR(200) NOT NULL, " +
+                "department VARCHAR(100) NOT NULL, year SMALLINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), " +
+                "CONSTRAINT uq_registrations_event_email UNIQUE (event_id, email));" +
+                "INSERT INTO events (title, description, venue, starts_at, ends_at, capacity) VALUES ('Old', 'D', 'V', now() + interval '1 day', now() + interval '2 days', 5);" +
+                "INSERT INTO registrations (event_id, name, email, phone, college, department, year) VALUES (1, 'Old Timer', 'old@example.com', '9876543210', 'DEI', 'CSE', 1);";
+            await using var cmd = new NpgsqlCommand(oldSchema, conn);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await InitSchemaAsync();
+        await InitSchemaAsync();
+
+        var reg = Assert.Single(await _repo.ListRegistrationsAsync(1, null, 10));
+        Assert.True(ConfirmationCodes.LooksValid(reg.ConfirmationCode));
+        Assert.Equal("old@example.com", (await _repo.GetRegistrationByCodeAsync(reg.ConfirmationCode))!.Email);
+    }
 }
 
 public sealed class PostgresKeyStoreTests
