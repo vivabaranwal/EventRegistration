@@ -1,70 +1,102 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var isAdmin = string.Equals(controller, "Admin", StringComparison.OrdinalIgnoreCase);
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var eventsActive = controller is "Events" or "Registrations" || (controller == "Home" && action == "Index");
+    var contactActive = controller == "Contact";
+    string? Current(bool active) => active ? "page" : null;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - @Site.SiteName</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>@ViewData["Title"] · @Site.SiteName</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100 @(isAdmin ? "is-admin" : null)">
+    <a class="skip-link" href="#main">Skip to main content</a>
+
     <header>
-        <nav class="navbar">
-            <div class="nav-container">
-                <div class="nav-logo">
-                    <a asp-area="" asp-controller="Home" asp-action="Index">
-                        <i class="fas fa-rocket"></i>
-                        <span>@Site.SiteName</span>
-                    </a>
-                </div>
-                <div class="nav-menu" id="nav-menu">
-                    <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link">
-                        <i class="fas fa-calendar-alt"></i> Events
-                    </a>
-                    <a asp-area="" asp-controller="Contact" asp-action="Index" class="nav-link">
-                        <i class="fas fa-envelope"></i> Contact
-                    </a>
-                </div>
-                <div class="nav-toggle" id="nav-toggle">
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                    <span class="bar"></span>
+        <nav class="navbar navbar-expand-md navbar-light bg-white border-bottom site-nav" aria-label="Main">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">@Icons.Svg("calendar")</span>
+                    <span>@Site.SiteName</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav-links"
+                        aria-controls="site-nav-links" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="site-nav-links">
+                    <ul class="navbar-nav ms-auto gap-md-1">
+                        <li class="nav-item">
+                            <a class="nav-link @(eventsActive ? "active" : null)" aria-current="@Current(eventsActive)" asp-controller="Home" asp-action="Index">Events</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(contactActive ? "active" : null)" aria-current="@Current(contactActive)" asp-controller="Contact" asp-action="Index">Contact</a>
+                        </li>
+                        @if (isAdmin && User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link active" aria-current="page" asp-controller="Admin" asp-action="Index">Admin</a>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>
     </header>
 
-    <main role="main" class="main-content">
-        <div class="container"><partial name="_Flash" /></div>
-        @RenderBody()
+    <main id="main" class="flex-grow-1" tabindex="-1">
+        @RenderSection("Hero", required: false)
+        <div class="container py-4 py-lg-5">
+            <partial name="_Flash" />
+            @RenderBody()
+        </div>
     </main>
 
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-section">
-                <h3><i class="fas fa-rocket"></i> @Site.SiteName</h3>
-                <p>Workshops, hackathons and meetups run by the club. Pick an event and grab a seat.</p>
+    <footer class="site-footer border-top bg-white">
+        <div class="container py-4">
+            <div class="row gy-3 align-items-start">
+                <div class="col-md-5">
+                    <p class="fw-semibold mb-1">@Site.SiteName</p>
+                    <p class="text-muted small mb-0">Workshops, hackathons and meetups run by the club. Pick an event and save your seat.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="footer-heading">Explore</p>
+                    <ul class="list-unstyled small mb-0">
+                        <li><a asp-controller="Home" asp-action="Index">Events</a></li>
+                        <li><a asp-controller="Contact" asp-action="Index">Contact</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Privacy</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <p class="footer-heading">Get in touch</p>
+                    <ul class="list-unstyled small text-muted mb-0">
+                        @if (Site.ContactAddress is not null)
+                        {
+                            <li>@Site.ContactAddress</li>
+                        }
+                        @if (Site.ContactEmail is not null)
+                        {
+                            <li><a href="mailto:@Site.ContactEmail">@Site.ContactEmail</a></li>
+                        }
+                        @if (Site.ContactPhone is not null)
+                        {
+                            <li>@Site.ContactPhone</li>
+                        }
+                    </ul>
+                </div>
             </div>
-            <div class="footer-section">
-                <h4>Quick Links</h4>
-                <ul>
-                    <li><a asp-controller="Home" asp-action="Index">Events</a></li>
-                    <li><a asp-controller="Contact" asp-action="Index">Contact</a></li>
-                    <li><a asp-controller="Home" asp-action="Privacy">Privacy</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h4>Contact Info</h4>
-                <p><i class="fas fa-map-marker-alt"></i> BEL BLOCK DEI</p>
-                <p><i class="fas fa-phone"></i> +91 8303459955</p>
-                <p><i class="fas fa-envelope"></i> founderclub@gmail.com</p>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>&copy; @DateTime.UtcNow.Year Founders Club (VIVA). All rights reserved.</p>
+            <p class="text-muted small mt-4 mb-0">&copy; @Site.ToLocal(Clock.GetUtcNow()).Year @Site.SiteName</p>
         </div>
     </footer>
 
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

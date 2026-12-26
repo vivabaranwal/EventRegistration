@@ -1,134 +1,74 @@
 @model ContactForm
 @{
-    ViewData["Title"] = "Contact Us";
+    ViewData["Title"] = "Contact";
 }
 
-<div class="page-header">
-    <div class="container">
-        <h1><i class="fas fa-envelope"></i> Contact Us</h1>
-        <p>Get in touch with our team for any questions or support</p>
-    </div>
-</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h1 class="h2 page-title">Contact the organisers</h1>
+        <p class="page-subtitle mb-4">Questions about an event, a registration or something else? Send a message and we'll reply by email.</p>
 
-<div class="contact-section">
-    <div class="container">
-        <div class="contact-container">
-            <div class="contact-form-section">
-                @if (!string.IsNullOrEmpty(ViewBag.SuccessMessage as string))
-                {
-                    <div class="success-message">
-                        <i class="fas fa-check-circle"></i>
-                        @ViewBag.SuccessMessage
-                    </div>
-                }
-
-                <form asp-action="Index" method="post" class="contact-form">
-
-                    <div class="form-header">
-                        <h2>Send us a Message</h2>
-                        <p>We'd love to hear from you. Send us a message and we'll respond as soon as possible.</p>
-                    </div>
-
-                    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-
-                    <div class="form-group">
-                        <label asp-for="Name" class="form-label">
-                            <i class="fas fa-user"></i> Your Name
-                        </label>
-                        <input asp-for="Name" class="form-control" placeholder="Enter your full name" maxlength="100" />
-                        <span asp-validation-for="Name" class="validation-error"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="Email" class="form-label">
-                            <i class="fas fa-envelope"></i> Email Address
-                        </label>
-                        <input asp-for="Email" type="email" class="form-control" placeholder="Enter your email address" maxlength="150" />
-                        <span asp-validation-for="Email" class="validation-error"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="Message" class="form-label">
-                            <i class="fas fa-comment"></i> Message
-                        </label>
-                        <textarea asp-for="Message" class="form-control textarea" rows="6" maxlength="1000" placeholder="Type your message here..."></textarea>
-                        <span asp-validation-for="Message" class="validation-error"></span>
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Index" method="post" novalidate data-submit-once>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Name" class="form-label">Your name</label>
+                            <input asp-for="Name" class="form-control" maxlength="100" autocomplete="name" />
+                            <span asp-validation-for="Name"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <input asp-for="Email" type="email" class="form-control" maxlength="150" autocomplete="email" />
+                            <span asp-validation-for="Email"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Message" class="form-label">Message</label>
+                            <textarea asp-for="Message" class="form-control" rows="6" maxlength="1000" aria-describedby="message-help"></textarea>
+                            <div id="message-help" class="form-text">Up to 1000 characters.</div>
+                            <span asp-validation-for="Message"></span>
+                        </div>
                     </div>
 
                     <partial name="_Honeypot" model="@("Website")" />
 
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary btn-large">
-                            <i class="fas fa-paper-plane"></i> Send Message
-                        </button>
-                        <button type="reset" class="btn btn-secondary">
-                            <i class="fas fa-undo"></i> Clear Form
-                        </button>
-                    </div>
+                    <button type="submit" class="btn btn-primary mt-4" data-busy-text="Sending…">@Icons.Svg("send")Send message</button>
                 </form>
-            </div>
-
-            <div class="contact-info-section">
-                <div class="contact-info">
-                    <h3>Get in Touch</h3>
-                    <p>Have questions about the event? We're here to help!</p>
-
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-map-marker-alt"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Address</h4>
-                            <p>BEL BLOCK DEI<br>SRMIST, Chennai - 603203<br>Tamil Nadu, India</p>
-                        </div>
-                    </div>
-
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-phone"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Phone</h4>
-                            <p>+91 8303459955<br>Available: Mon-Fri, 9AM-6PM</p>
-                        </div>
-                    </div>
-
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-envelope"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Email</h4>
-                            <p>foundersclub@gmail.com<br>support@foundersclub.com</p>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="social-connect">
-                    <h4>Follow Us</h4>
-                    <div class="social-links">
-                        <a href="#" class="social-link facebook">
-                            <i class="fab fa-facebook-f"></i>
-                            <span>Facebook</span>
-                        </a>
-                        <a href="#" class="social-link twitter">
-                            <i class="fab fa-twitter"></i>
-                            <span>Twitter</span>
-                        </a>
-                        <a href="#" class="social-link linkedin">
-                            <i class="fab fa-linkedin-in"></i>
-                            <span>LinkedIn</span>
-                        </a>
-                        <a href="#" class="social-link instagram">
-                            <i class="fab fa-instagram"></i>
-                            <span>Instagram</span>
-                        </a>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
+
+    <aside class="col-lg-5" aria-label="Other ways to reach us">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Other ways to reach us</h2>
+                @if (Site.ContactEmail is null && Site.ContactPhone is null && Site.ContactAddress is null)
+                {
+                    <p class="text-muted mb-0">The form is the best way to reach the organisers.</p>
+                }
+                else
+                {
+                    <ul class="meta-list mb-0">
+                        @if (Site.ContactEmail is not null)
+                        {
+                            <li>@Icons.Svg("mail")<a href="mailto:@Site.ContactEmail">@Site.ContactEmail</a></li>
+                        }
+                        @if (Site.ContactPhone is not null)
+                        {
+                            <li>@Icons.Svg("phone")<span>@Site.ContactPhone</span></li>
+                        }
+                        @if (Site.ContactAddress is not null)
+                        {
+                            <li>@Icons.Svg("map-pin")<span>@Site.ContactAddress</span></li>
+                        }
+                    </ul>
+                }
+                <hr class="my-4" />
+                <p class="small text-muted mb-0">Registered for an event? Your confirmation link lets you view or cancel your seat without writing to us.</p>
+            </div>
+        </div>
+    </aside>
 </div>
 
 @section Scripts {

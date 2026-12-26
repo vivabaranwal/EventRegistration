@@ -2,16 +2,18 @@
 @{
     ViewData["Title"] = "Error";
 }
-<div class="confirmation-section">
-    <div class="container">
-        <div class="confirmation-card">
-            <h1><i class="fas fa-exclamation-triangle"></i> Something went wrong</h1>
-            <p>Sorry, we couldn't complete that request. Please try again in a moment.</p>
-            @if (Model.ShowRequestId)
-            {
-                <p class="muted">Reference: <code>@Model.RequestId</code></p>
-            }
-            <p><a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to events</a></p>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card text-center">
+            <div class="card-body p-5">
+                <h1 class="h3 mb-3">Something went wrong</h1>
+                <p class="text-muted">Sorry, we couldn't complete that request. Please try again in a moment.</p>
+                @if (Model.ShowRequestId)
+                {
+                    <p class="small text-muted">Reference: <code>@Model.RequestId</code></p>
+                }
+                <a class="btn btn-primary mt-2" asp-controller="Home" asp-action="Index">Back to events</a>
+            </div>
         </div>
     </div>
 </div>

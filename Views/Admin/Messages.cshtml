@@ -2,29 +2,37 @@
 @{
     ViewData["Title"] = "Contact messages";
 }
-<section class="admin-section">
-    <div class="container">
-        <h1>Contact messages</h1>
-        <partial name="_AdminNav" />
-        @if (Model.Count == 0)
-        {
-            <p class="empty-state">No messages yet.</p>
-        }
-        <div class="table-wrap">
-            <table class="admin-table">
-                <thead><tr><th>Received</th><th>Name</th><th>Email</th><th>Message</th></tr></thead>
-                <tbody>
-                @foreach (var m in Model)
-                {
-                    <tr>
-                        <td>@Site.Format(m.CreatedAt)</td>
-                        <td>@m.Name</td>
-                        <td>@m.Email</td>
-                        <td class="pre-wrap">@m.Message</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
+<partial name="_AdminNav" />
+
+<h1 class="h3 page-title">Contact messages</h1>
+<p class="page-subtitle mb-4">Newest first. Reply opens your email app with the sender filled in.</p>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        @Icons.Svg("inbox")
+        <h2>No messages yet</h2>
+        <p class="mb-0">Messages sent through the public contact form appear here.</p>
     </div>
-</section>
+}
+else
+{
+    <div class="vstack gap-3">
+        @foreach (var m in Model)
+        {
+            <article class="card message-card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                        <div>
+                            <span class="fw-semibold">@m.Name</span>
+                            <span class="text-muted small ms-1">&lt;@m.Email&gt;</span>
+                        </div>
+                        <time class="small text-muted" datetime="@m.CreatedAt.ToString("O")">@Site.Format(m.CreatedAt)</time>
+                    </div>
+                    <p class="message-body mb-3">@m.Message</p>
+                    <a class="btn btn-sm btn-outline-secondary" href="mailto:@m.Email?subject=@Uri.EscapeDataString("Re: your message to " + Site.SiteName)">@Icons.Svg("mail")Reply</a>
+                </div>
+            </article>
+        }
+    </div>
+}

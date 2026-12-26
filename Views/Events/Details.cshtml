@@ -4,40 +4,58 @@
     var status = (EventStatus)ViewData["Status"]!;
 }
 
-<div class="page-header">
-    <div class="container">
-        <h1>@Model.Title</h1>
-        <p><i class="fas fa-calendar-alt"></i> @Site.FormatRange(Model.StartsAt, Model.EndsAt)</p>
-        <p><i class="fas fa-map-marker-alt"></i> @Model.Venue</p>
-    </div>
-</div>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Events</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+    </ol>
+</nav>
 
-<section class="registration-section">
-    <div class="container">
-        <div class="registration-form-container">
-            <div class="registration-form">
-                <h2>About this event</h2>
-                <p class="event-description">@Model.Description</p>
-            </div>
-            <div class="registration-info">
-                <h3>Seats</h3>
-                @if (status == EventStatus.Open)
-                {
-                    <p><span class="badge badge-open">@Model.SeatsLeft of @Model.Capacity seats left</span></p>
-                    <a class="btn btn-primary btn-large" asp-action="Register" asp-route-id="@Model.Id">
-                        <i class="fas fa-user-plus"></i> Register now
-                    </a>
-                }
-                else
-                {
-                    <p><span class="badge badge-closed">Registrations closed</span></p>
-                    <p class="muted">@(status == EventStatus.Full ? "This event is full." : "This event has already started.")</p>
-                }
-                <ul>
-                    <li><i class="fas fa-check"></i> Confirmation by email</li>
-                    <li><i class="fas fa-check"></i> Calendar invite (.ics) attached</li>
-                </ul>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 class="h2 page-title">@Model.Title</h1>
+        <ul class="meta-list mt-2 mb-4">
+            <li>@Icons.Svg("clock")<span>@Site.FormatRange(Model.StartsAt, Model.EndsAt)</span></li>
+            <li>@Icons.Svg("map-pin")<span>@Model.Venue</span></li>
+        </ul>
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">About this event</h2>
+                <p class="event-description mb-0">@Model.Description</p>
             </div>
         </div>
     </div>
-</section>
+
+    <aside class="col-lg-4" aria-label="Registration">
+        <div class="card sticky-aside">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="section-label">Seats</span>
+                    <span class="badge @EventStatusDisplay.Badge(status)">@EventStatusDisplay.Label(Model, status)</span>
+                </div>
+                <progress class="seat-meter mb-2 @(status == EventStatus.Full ? "is-full" : null)" value="@Model.RegisteredCount" max="@Model.Capacity"
+                          aria-label="@Model.RegisteredCount of @Model.Capacity seats taken">@Model.RegisteredCount of @Model.Capacity</progress>
+                <p class="small text-muted mb-4">@Model.RegisteredCount of @Model.Capacity seats taken</p>
+
+                @if (status == EventStatus.Open)
+                {
+                    <a class="btn btn-primary btn-lg w-100" asp-action="Register" asp-route-id="@Model.Id">Register now</a>
+                }
+                else
+                {
+                    <div class="alert alert-secondary mb-0 d-flex gap-2" role="status">
+                        @Icons.Svg("lock", "mt-1")
+                        <span>@EventStatusDisplay.ClosedReason(status)</span>
+                    </div>
+                }
+
+                <hr class="my-4" />
+                <ul class="meta-list small mb-0">
+                    <li>@Icons.Svg("check")<span>Instant confirmation with a personal link</span></li>
+                    <li>@Icons.Svg("check")<span>Calendar invite by email when email is set up</span></li>
+                    <li>@Icons.Svg("check")<span>Cancel any time before the event starts</span></li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+</div>

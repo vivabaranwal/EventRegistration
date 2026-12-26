@@ -1,50 +1,91 @@
 @model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Admin";
-    var now = DateTimeOffset.UtcNow;
+    var now = Clock.GetUtcNow();
+    var upcoming = Model.Events.Count(e => e.EndsAt > now);
+    var registrations = Model.Events.Sum(e => e.RegisteredCount);
 }
-<section class="admin-section">
-    <div class="container">
-        <h1>Admin dashboard</h1>
-        <partial name="_AdminNav" />
+<partial name="_AdminNav" />
 
-        @if (Model.DatabaseState != EventRegistration.Data.DatabaseState.Ready)
-        {
-            <div class="alert alert-warning"><i class="fas fa-database"></i> Database: @Model.DatabaseMessage</div>
-        }
-        @if (Model.SmtpProblem is not null)
-        {
-            <div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Confirmation emails are OFF. @Model.SmtpProblem Registrations are still saved, and you can resend emails later.</div>
-        }
-
-        <h2>Events</h2>
-        @if (Model.Events.Count == 0)
-        {
-            <p class="empty-state">No events yet. <a asp-action="NewEvent">Create one</a>.</p>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="admin-table">
-                    <thead><tr><th>Event</th><th>Starts</th><th>Registered</th><th>Status</th><th></th></tr></thead>
-                    <tbody>
-                    @foreach (var ev in Model.Events)
-                    {
-                        var status = EventRules.GetStatus(ev, now);
-                        <tr>
-                            <td>@ev.Title</td>
-                            <td>@Site.Format(ev.StartsAt)</td>
-                            <td>@ev.RegisteredCount / @ev.Capacity</td>
-                            <td>@(status switch { EventStatus.Open => "Open", EventStatus.Full => "Full", EventStatus.Started => "Started / past", _ => "Hidden" })</td>
-                            <td class="actions">
-                                <a asp-action="Registrations" asp-route-id="@ev.Id">Registrations</a>
-                                <a asp-action="EditEvent" asp-route-id="@ev.Id">Edit</a>
-                            </td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-        }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 page-title">Events</h1>
+        <p class="page-subtitle">Create events, follow sign-ups and manage registrations.</p>
     </div>
-</section>
+    <a class="btn btn-primary" asp-action="NewEvent">@Icons.Svg("plus")New event</a>
+</div>
+
+@if (Model.DatabaseState != EventRegistration.Data.DatabaseState.Ready)
+{
+    <div class="alert alert-warning d-flex gap-2" role="alert">@Icons.Svg("alert", "mt-1")<span>Database: @Model.DatabaseMessage</span></div>
+}
+@if (Model.SmtpProblem is not null)
+{
+    <div class="alert alert-info d-flex gap-2" role="status">
+        @Icons.Svg("info", "mt-1")
+        <span>Confirmation emails are off. @Model.SmtpProblem Registrations are still saved, attendees get their confirmation link on screen, and you can resend emails later.</span>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-value">@Model.Events.Count</div><div class="stat-label">Events in total</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-value">@upcoming</div><div class="stat-label">Upcoming or running</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-value">@registrations</div><div class="stat-label">Registrations</div>
+        </div></div>
+    </div>
+</div>
+
+@if (Model.Events.Count == 0)
+{
+    <div class="empty-state">
+        @Icons.Svg("calendar")
+        <h2>No events yet</h2>
+        <p class="mb-3">Create the first one; it appears on the public events page as soon as it is published.</p>
+        <a class="btn btn-primary" asp-action="NewEvent">@Icons.Svg("plus")Create an event</a>
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th scope="col">Event</th><th scope="col">Starts</th><th scope="col">Seats</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var ev in Model.Events)
+                {
+                    var status = EventRules.GetStatus(ev, now);
+                    <tr>
+                        <td>
+                            <a class="fw-semibold text-decoration-none" asp-action="Registrations" asp-route-id="@ev.Id">@ev.Title</a>
+                            <div class="small text-muted">@ev.Venue</div>
+                        </td>
+                        <td class="cell-nowrap small">@Site.Format(ev.StartsAt)</td>
+                        <td class="cell-nowrap">
+                            <span class="small">@ev.RegisteredCount / @ev.Capacity</span>
+                            <progress class="seat-meter mt-1 @(status == EventStatus.Full ? "is-full" : null)" value="@ev.RegisteredCount" max="@ev.Capacity"
+                                      aria-label="@ev.RegisteredCount of @ev.Capacity seats taken">@ev.RegisteredCount of @ev.Capacity</progress>
+                        </td>
+                        <td><span class="badge @EventStatusDisplay.Badge(status)">@EventStatusDisplay.AdminLabel(status)</span></td>
+                        <td class="text-end cell-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Registrations" asp-route-id="@ev.Id">@Icons.Svg("users")Registrations</a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="EditEvent" asp-route-id="@ev.Id">@Icons.Svg("edit")Edit</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

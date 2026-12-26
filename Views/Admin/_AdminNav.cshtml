@@ -1,13 +1,25 @@
-<nav class="admin-nav">
-    <a asp-controller="Admin" asp-action="Index"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-    <a asp-controller="Admin" asp-action="NewEvent"><i class="fas fa-plus"></i> New event</a>
-    <a asp-controller="Admin" asp-action="Messages"><i class="fas fa-inbox"></i> Contact messages</a>
-    <a asp-controller="Admin" asp-action="EmailLog"><i class="fas fa-paper-plane"></i> Email log</a>
-    <form asp-controller="Admin" asp-action="Logout" method="post" class="inline-form">
-        <button type="submit" class="link-button"><i class="fas fa-sign-out-alt"></i> Log out</button>
-    </form>
-</nav>
-@if (TempData["AdminMessage"] is string adminMessage)
-{
-    <div class="alert alert-success">@adminMessage</div>
+@{
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var section = action switch
+    {
+        "Messages" => "messages",
+        "EmailLog" => "email",
+        "NewEvent" => "new",
+        _ => "events",
+    };
+    string? Active(string name) => section == name ? "active" : null;
+    string? Current(string name) => section == name ? "page" : null;
 }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+    <nav aria-label="Admin">
+        <ul class="nav admin-tabs">
+            <li class="nav-item"><a class="nav-link @Active("events")" aria-current="@Current("events")" asp-controller="Admin" asp-action="Index">@Icons.Svg("grid") Events</a></li>
+            <li class="nav-item"><a class="nav-link @Active("new")" aria-current="@Current("new")" asp-controller="Admin" asp-action="NewEvent">@Icons.Svg("plus") New event</a></li>
+            <li class="nav-item"><a class="nav-link @Active("messages")" aria-current="@Current("messages")" asp-controller="Admin" asp-action="Messages">@Icons.Svg("inbox") Messages</a></li>
+            <li class="nav-item"><a class="nav-link @Active("email")" aria-current="@Current("email")" asp-controller="Admin" asp-action="EmailLog">@Icons.Svg("send") Email log</a></li>
+        </ul>
+    </nav>
+    <form asp-controller="Admin" asp-action="Logout" method="post">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">@Icons.Svg("log-out")Log out</button>
+    </form>
+</div>

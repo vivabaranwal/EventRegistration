@@ -44,7 +44,8 @@ public class WebAppTests
         var html = await app.Client().GetStringAsync("/");
         Assert.Contains("Open Workshop", html);
         Assert.Contains("Tiny Meetup", html);
-        Assert.Contains("Registrations closed", html);
+        Assert.Contains("badge-full\">Full</span>", html);
+        Assert.Contains("Registrations closed: this event is full.", await app.Client().GetStringAsync($"/events/{full.Id}"));
         Assert.DoesNotContain("Hidden", html);
     }
 
@@ -153,6 +154,7 @@ public class WebAppTests
         }));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("Is there parking?", Assert.Single(app.Repository.Messages).Message);
+        Assert.Contains("your message has been sent", await client.GetStringAsync(response.Headers.Location));
     }
 
     [Fact]
