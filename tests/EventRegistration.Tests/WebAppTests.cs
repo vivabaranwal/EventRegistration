@@ -59,10 +59,11 @@ public class WebAppTests
         var token = await TestApp.AntiforgeryTokenAsync(client, url);
         var ok = await client.PostAsync(url, new FormUrlEncodedContent(TestApp.RegistrationFields(token, "asha@example.com")));
         Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
-        Assert.Equal($"/events/{ev.Id}/registered", ok.Headers.Location!.OriginalString);
+        var saved = Assert.Single(app.Repository.Registrations);
+        Assert.Equal($"/registrations/{saved.ConfirmationCode}", ok.Headers.Location!.OriginalString);
 
         var confirmation = await client.GetStringAsync(ok.Headers.Location);
-        Assert.Contains("A confirmation email is on its way to", confirmation);
+        Assert.Contains("A confirmation email with a calendar invite is on its way to", confirmation);
         Assert.Contains("asha@example.com", confirmation);
         Assert.Single(app.Repository.Registrations);
 

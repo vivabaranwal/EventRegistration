@@ -1,0 +1,107 @@
+@model RegistrationViewModel
+@{
+    var r = Model.Registration;
+    var ev = Model.Event;
+    ViewData["Title"] = Model.JustRegistered ? "You're registered" : "Your registration";
+    var link = Site.PublicBaseUrl is not null
+        ? $"{Site.PublicBaseUrl}/registrations/{r.ConfirmationCode}"
+        : $"{Context.Request.Scheme}://{Context.Request.Host}/registrations/{r.ConfirmationCode}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="text-center mb-4">
+            @if (Model.JustRegistered)
+            {
+                <span class="success-mark mb-3">@Icons.Svg("check")</span>
+                <h1 class="h2 page-title">You're registered!</h1>
+                <p class="page-subtitle">Your seat for <strong>@ev.Title</strong> is saved.</p>
+            }
+            else
+            {
+                <h1 class="h2 page-title">Your registration</h1>
+                <p class="page-subtitle">for <strong>@ev.Title</strong></p>
+            }
+        </div>
+
+        @if (Model.JustRegistered)
+        {
+            <div class="alert @(Model.EmailConfigured ? "alert-success" : "alert-info") d-flex gap-2" role="status">
+                @Icons.Svg(Model.EmailConfigured ? "mail" : "info", "mt-1")
+                @if (Model.EmailConfigured)
+                {
+                    <span>A confirmation email with a calendar invite is on its way to <strong>@r.Email</strong>.</span>
+                }
+                else
+                {
+                    <span>Email confirmations aren't switched on for this site, so bookmark this page or copy the link below. It's your confirmation.</span>
+                }
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <p class="section-label mb-2">Event</p>
+                        <p class="fw-semibold mb-2">@ev.Title</p>
+                        <ul class="meta-list small mb-0">
+                            <li>@Icons.Svg("clock")<span>@Site.FormatRange(ev.StartsAt, ev.EndsAt)</span></li>
+                            <li>@Icons.Svg("map-pin")<span>@ev.Venue</span></li>
+                        </ul>
+                        @if (ev.IsPublished)
+                        {
+                            <a class="small d-inline-block mt-2" asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id">Event page</a>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <p class="section-label mb-2">Your details</p>
+                        <dl class="detail-list small">
+                            <dt>Name</dt><dd>@r.Name</dd>
+                            <dt>Email</dt><dd>@r.Email</dd>
+                            <dt>Phone</dt><dd>@r.PhoneNumber</dd>
+                            <dt>College</dt><dd>@r.College</dd>
+                            <dt>Department</dt><dd>@r.Department, year @r.Year</dd>
+                            <dt>Registered</dt><dd>@Site.Format(r.CreatedAt)</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <label for="confirmation-link" class="form-label">Your confirmation link</label>
+                <div class="input-group">
+                    <input id="confirmation-link" class="form-control confirm-link" type="text" value="@link" readonly aria-describedby="confirmation-link-help" />
+                    <button class="btn btn-outline-secondary" type="button" data-copy-target="#confirmation-link">
+                        @Icons.Svg("copy")<span data-copy-label>Copy</span>
+                    </button>
+                </div>
+                <p id="confirmation-link-help" class="form-text mb-0">Anyone with this link can see and cancel this registration, so only share it with people you trust.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                @if (Model.CanCancel)
+                {
+                    <div>
+                        <p class="fw-semibold mb-1">Can't make it?</p>
+                        <p class="small text-muted mb-0">Cancelling frees your seat for someone else. You can register again later if seats are left.</p>
+                    </div>
+                    <form method="post" asp-action="Cancel" asp-route-code="@r.ConfirmationCode"
+                          data-confirm="Cancel your registration for @ev.Title? Your seat will be given up." data-submit-once>
+                        <button type="submit" class="btn btn-outline-danger" data-busy-text="Cancelling…">Cancel registration</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">This event has started, so the registration can no longer be cancelled here. <a asp-controller="Contact" asp-action="Index">Contact the organisers</a> if something is wrong.</p>
+                }
+            </div>
+        </div>
+
+        <p class="text-center mt-4 mb-0"><a asp-controller="Home" asp-action="Index">Browse more events</a></p>
+    </div>
+</div>

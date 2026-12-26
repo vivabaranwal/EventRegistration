@@ -18,6 +18,15 @@ public sealed record RegisterResult(RegisterOutcome Outcome, string Message, Reg
     public bool Success => Outcome == RegisterOutcome.Registered;
 }
 
+public enum CancelOutcome
+{
+    Cancelled,
+    NotFound,
+    Closed
+}
+
+public sealed record CancelResult(CancelOutcome Outcome, string Message, EventItem? Event = null);
+
 /// <summary>The registration rules: valid input, open event, a free seat and one registration per email.</summary>
 public sealed class RegistrationService
 {
@@ -34,6 +43,8 @@ public sealed class RegistrationService
     public const string FullMessage = "Sorry, this event is full. Registrations closed.";
     public const string ClosedMessage = "Registrations closed for this event.";
     public const string NotFoundMessage = "That event does not exist.";
+    public const string RegistrationNotFoundMessage = "We couldn't find that registration. It may already have been cancelled.";
+    public const string CancelClosedMessage = "This event has already started, so the registration can no longer be cancelled.";
 
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
@@ -46,6 +57,7 @@ public sealed class RegistrationService
         College = form.College.Trim(),
         Department = form.Department.Trim(),
         Year = form.Year ?? 0,
+        ConfirmationCode = ConfirmationCodes.New(),
     };
 
     public async Task<RegisterResult> RegisterAsync(int eventId, RegistrationForm form, CancellationToken ct = default)
@@ -89,5 +101,29 @@ public sealed class RegistrationService
             default:
                 return new RegisterResult(RegisterOutcome.EventNotFound, NotFoundMessage);
         }
+    }
+
+    /// <summary>
+    /// Cancels the registration behind a confirmation code, which frees its seat. Allowed
+    /// until the event starts; after that the attendee list is the organisers' record.
+    /// </summary>
+    public async Task<CancelResult> CancelAsync(string? confirmationCode, CancellationToken ct = default)
+    {
+        if (!ConfirmationCodes.LooksValid(confirmationCode))
+            return new CancelResult(CancelOutcome.NotFound, RegistrationNotFoundMessage);
+
+        var registration = await _repository.GetRegistrationByCodeAsync(confirmationCode!, ct);
+        if (registration is null)
+            return new CancelResult(CancelOutcome.NotFound, RegistrationNotFoundMessage);
+
+        var ev = await _repository.GetEventAsync(registration.EventId, ct);
+        if (ev is null)
+            return new CancelResult(CancelOutcome.NotFound, RegistrationNotFoundMessage);
+        if (ev.StartsAt <= _clock.GetUtcNow())
+            return new CancelResult(CancelOutcome.Closed, CancelClosedMessage, ev);
+
+        return await _repository.DeleteRegistrationAsync(registration.Id, ct)
+            ? new CancelResult(CancelOutcome.Cancelled, $"Your registration for {ev.Title} is cancelled and your seat has been released.", ev)
+            : new CancelResult(CancelOutcome.NotFound, RegistrationNotFoundMessage);
     }
 }
